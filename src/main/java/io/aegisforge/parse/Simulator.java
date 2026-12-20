@@ -74,6 +74,11 @@ public final class Simulator {
                 round(quantile(reference, .50)), round(quantile(reference, .95)));
     }
 
+    /** Seeded trials for one loadout, identical to either side of compare(). Validate first. */
+    static Summary summarize(Scenario s, Gear gear) {
+        return new Trials(s, gear).summary();
+    }
+
     // Midrank counts ties as half a win. The sample is local and can be biased.
     static double percentile(double[] data, double score) {
         int twice = 0;

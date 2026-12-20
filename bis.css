@@ -1,0 +1,12 @@
+/* BiS gap view and upgrade ranking (upgrades.js). */
+.bis-sources{margin:6px 0 14px;padding-left:18px;color:#afbed1;font-size:13px;line-height:1.55}
+.bis-table{min-width:1080px}.bis-rank{min-width:760px}
+.bis-table td,.bis-rank td{vertical-align:top}
+.bis-table td small{display:block;margin:2px 0 0 38px;letter-spacing:.5px}
+.bis-out{display:block;padding:4px;font-size:13px;color:#c8d2e0}
+.bis-unknown{color:var(--dim);text-align:center}
+.bis-gap{background:#f4b4740d}
+.bis-match .good{display:inline-flex;align-items:center;gap:5px;padding:4px}
+.bis-badge{display:inline-block;margin:3px 5px 0 0;padding:1px 6px;border:1px solid #5e543e;border-radius:9px;color:var(--gold);font-size:10px;font-weight:600;letter-spacing:.6px}
+#bisgap .titleline.gap{margin-top:22px;gap:12px;flex-wrap:wrap;justify-content:space-between}
+#bisgap .filter{gap:10px}
