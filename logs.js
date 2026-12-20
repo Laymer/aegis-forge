@@ -4,6 +4,12 @@
 // Every global here starts with log or LOG_ to stay clear of other scripts.
 const LOG_FORMAT='aegis-logs-1';
 // Ability labels the shield-1 result reports. Anything else in a log is "not modelled".
+// Name mapping is deferred, not forgotten. The simulator row 'Iceblade frost' (Simulator.java) has no confirmed
+// logged name. On 20 December 2026 the Wowhead Classic tooltip for item 13952
+// (https://www.wowhead.com/classic/item=13952) showed "+ 1 - 5 Frost Damage" as plain weapon damage, with no
+// Chance on hit text and no spell link or ID. The Forever page (https://www.wowhead.com/forever/item=13952/iceblade-hacker)
+// returned 403 to curl and no tooltip to the page fetcher. Warcraft Logs ability names for the other rows are also
+// unconfirmed, because its docs returned 403. Map a name here only once a source or a real log confirms it.
 const LOG_MODELLED=['Melee','Shield Slam','Revenge','Heroic Strike','Sunder Armor','Iceblade frost'];
 const LOG_HISTORY_CAP=30;
 const logEsc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
