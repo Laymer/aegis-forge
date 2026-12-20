@@ -54,6 +54,11 @@ function readUpgrades(json){
     CATALOG[KEYS[s.slot]].some(i=>i.id===s.id)&&['dps','tps','hp','passiveBossCrit'].every(k=>fin(s[k])))
     .map(({slot,id,dps,tps,hp,passiveBossCrit})=>({slot,id,dps,tps,hp,crit:passiveBossCrit}));
 }
+// The /api/v1/upgrades fields that mirror Parse Lab's fight settings (not its trials, targets or sets).
+const UPGRADE_FIELDS=['seconds','uptime','bonusAp','bonusCrit','armor','ragePerSecond','queueAt','reactionMs','seed'];
+// 200 trials per swap, fewer for long fights so the request stays under the API's work cap. The API accepts 100-500.
+const upgradeTrials=seconds=>Math.min(200,Math.max(100,Math.round(30000/seconds)));
+const upgradeScenario=s=>({...Object.fromEntries(UPGRADE_FIELDS.map(k=>[k,s[k]])),iterations:upgradeTrials(s.seconds)});
 function rankUpgrades(swaps,metric='tps',limit=5){
   if(!Object.hasOwn(UPGRADE_METRICS,metric))throw Error('Unknown metric');
   const best=new Map();

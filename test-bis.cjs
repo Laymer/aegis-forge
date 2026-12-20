@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const context = vm.createContext({assert, console});
-for (const name of ['catalog.js','model.js','bis.js','gap.js']) {
+const context = vm.createContext({assert, console, location:{hostname:'example.test'}});
+for (const name of ['catalog.js','model.js','parse.js','bis.js','gap.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,name),'utf8'),context,{filename:name});
 }
 vm.runInContext(`
@@ -104,5 +104,23 @@ r=rankUpgrades(swaps,'tps');
 assert.equal(r.unpriced,1);
 assert(r.gold.every(s=>s.id!==287042));
 assert.equal(rankUpgrades(swaps,'tps',2).effort.length,2);
+// Parse Lab settings feed the ranking. Never opened: the old fixed scenario.
+assert.deepEqual(upgradeScenario(ParseLab.settings()),{seconds:150,uptime:95,bonusAp:600,bonusCrit:8,armor:900,ragePerSecond:12,queueAt:45,reactionMs:80,iterations:200,seed:6060});
+const raw={seconds:'300',uptime:'80',bonusAp:'0',bonusCrit:'12.5',armor:'1200',ragePerSecond:'20.5',queueAt:'101',reactionMs:'120',seed:'42',iterations:'5000',targetDps:'999'};
+assert.deepEqual(ParseLab.clean(k=>raw[k]),{seconds:300,uptime:80,bonusAp:0,bonusCrit:12.5,armor:1200,ragePerSecond:20.5,queueAt:101,reactionMs:120,seed:42});
+// Only the API's fields are sent, with bounded trials.
+const sc=upgradeScenario(ParseLab.clean(k=>raw[k]));
+assert.deepEqual(Object.keys(sc).sort(),[...UPGRADE_FIELDS,'iterations'].sort());
+assert.equal(sc.iterations,100);
+assert.equal(sc.seconds,300);
+// Invalid, missing, out-of-range or fractional-integer values fall back to their defaults, per field.
+const bad={seconds:'abc',uptime:'101',bonusAp:'',bonusCrit:'-1',armor:'900.5',ragePerSecond:'NaN',queueAt:'14',reactionMs:null,seed:'-3'};
+assert.deepEqual(ParseLab.clean(k=>bad[k]),ParseLab.clean(()=>undefined));
+assert.deepEqual(ParseLab.clean(k=>k==='uptime'?'60':undefined).uptime,60);
+// Trials stay within the API's 100-500 and its work cap for every legal fight length.
+for(let s=30;s<=600;s++){const n=upgradeTrials(s);assert(n>=100&&n<=200,s);if(s<=300)assert(n*s<=30000+s,s)}
+assert.equal(upgradeTrials(150),200);
+assert.equal(upgradeTrials(30),200);
+assert.equal(upgradeTrials(600),100);
 console.log('PASS BiS',BIS.length,'lists,',bisMissing().length,'picks outside the catalogue, gap and upgrade ranking assertions.');
 `,context);
