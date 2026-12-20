@@ -25,6 +25,12 @@ const ParseLab=(()=>{
   };
   const names=Object.fromEntries(Object.entries(PRESETS).map(([k,p])=>[k,p.name]));
   const defaults=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f[4]]));
+  // Fight settings as numbers inside the form's own bounds. A missing, non-numeric, out-of-range or
+  // fractional (step 1) value falls back to that field's default. Trials are left out: callers choose their own.
+  const settings=get=>Object.fromEntries(Object.entries(fields).filter(([k])=>k!=='iterations').map(([k,[,min,max,step,def]])=>{
+    const v=get(k),n=v===''||v==null?NaN:Number(v);
+    return [k,Number.isFinite(n)&&n>=min&&n<=max&&(step!==1||Number.isInteger(n))?n:def];
+  }));
   const saved=()=>valid(state.saved)?{saved:'Saved set'}:{};
   const getIds=k=>k==='current'?state.ids:k==='saved'?state.saved:PRESETS[k].ids;
   const setName=k=>k==='current'?(names[activePreset(state.ids)]||'Custom set'):k==='saved'?'Saved set':names[k];
@@ -180,7 +186,7 @@ const ParseLab=(()=>{
     const form=$('#scenario'),f=form.elements,box=$('#pl-result'),status=$('#run-status');
     f.cohort.value=imported;
     const fail=text=>{status.textContent=text;status.className='warn'};
-    form.oninput=()=>{box.classList.add('outdated');status.className='';status.textContent='Run to update';last=null};
+    form.oninput=()=>{box.classList.add('outdated');status.className='';status.textContent='Run to update';last=null;config={...config,...settings(k=>f[k]?.value)}};
     f.boss.onchange=()=>{
       f.targetDps.value=bosses[f.boss.value][2];
       $('#pl-benchmark').innerHTML=benchmark(Number(f.boss.value));
@@ -229,5 +235,6 @@ const ParseLab=(()=>{
     form.onsubmit=run;
     run();
   }
-  return {view,bind};
+  // Read-only: the fight settings last typed or run in Parse Lab, or the defaults if never opened.
+  return {view,bind,settings:()=>settings(k=>config[k]),clean:settings};
 })();

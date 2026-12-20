@@ -14,10 +14,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -139,6 +142,56 @@ class ArmoryTest {
         mvc(new ArmoryClient(KEYS, builder)).perform(get("/api/v1/armory/forever/example"))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.error").value("Battle.net rejected the client keys."));
+        server.verify();
+    }
+
+    /** A body that never ends. Reading it whole would hang or exhaust memory. */
+    private static InputStreamResource endless() {
+        return new InputStreamResource(new InputStream() {
+            @Override public int read() { return 'x'; }
+            @Override public int read(byte[] b, int off, int len) {
+                java.util.Arrays.fill(b, off, off + len, (byte) 'x');
+                return len;
+            }
+        });
+    }
+
+    @Test
+    void abandonsAnOversizedEquipmentBodyWhileStreaming() throws Exception {
+        for (var body : List.of(endless(), new ByteArrayResource(new byte[ArmoryClient.MAX_BODY + 1]))) {
+            var builder = RestClient.builder();
+            var server = MockRestServiceServer.bindTo(builder).build();
+            server.expect(requestTo("https://oauth.test.invalid/token")).andRespond(withSuccess(TOKEN, MediaType.APPLICATION_JSON));
+            server.expect(requestTo("https://api.test.invalid/profile/wow/character/example/equipment?namespace=profile-forever-us&locale=en_US"))
+                    .andRespond(withSuccess().contentType(MediaType.APPLICATION_JSON).body(body));
+            mvc(new ArmoryClient(KEYS, builder)).perform(get("/api/v1/armory/forever/example"))
+                    .andExpect(status().isBadGateway())
+                    .andExpect(jsonPath("$.error").value("The armory response was empty or too large."));
+            server.verify();
+        }
+    }
+
+    @Test
+    void acceptsABodyExactlyAtTheLimitAsFarAsReading() {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://oauth.test.invalid/token")).andRespond(withSuccess(TOKEN, MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.test.invalid/profile/wow/character/example/equipment?namespace=profile-forever-us&locale=en_US"))
+                .andRespond(withSuccess().contentType(MediaType.APPLICATION_JSON)
+                        .body(new ByteArrayResource(new byte[ArmoryClient.MAX_BODY])));
+        assertEquals(ArmoryClient.MAX_BODY, new ArmoryClient(KEYS, builder).equipment("forever", "example").length());
+        server.verify();
+    }
+
+    @Test
+    void abandonsAnOversizedTokenBody() throws Exception {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://oauth.test.invalid/token"))
+                .andRespond(withSuccess().contentType(MediaType.APPLICATION_JSON).body(endless()));
+        mvc(new ArmoryClient(KEYS, builder)).perform(get("/api/v1/armory/forever/example"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error").value("Battle.net issued an unreadable token."));
         server.verify();
     }
 

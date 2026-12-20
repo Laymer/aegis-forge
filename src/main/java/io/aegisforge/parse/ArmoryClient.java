@@ -57,6 +57,10 @@ class ArmoryClient {
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+    /** Largest equipment body read, in bytes. A longer one is abandoned while streaming. */
+    static final int MAX_BODY = 2_000_000;
+    /** Largest token body read, in bytes. */
+    static final int MAX_TOKEN_BODY = 65_536;
     private final Settings settings;
     private final RestClient http;
     private String token;
@@ -97,19 +101,19 @@ class ArmoryClient {
                         realm, name, settings.namespace());
         try {
             String body = spec.header("Authorization", "Bearer " + bearer).accept(MediaType.APPLICATION_JSON)
-                    .retrieve()
-                    .onStatus(s -> s.value() == 404, (req, res) -> {
-                        throw new NotFound("No public armory profile for that character in " + settings.namespace() + ".");
-                    })
-                    .onStatus(s -> s.value() == 401 || s.value() == 403, (req, res) -> {
-                        clearToken();
-                        throw new Upstream("Battle.net refused the request. Check the keys and the namespace.");
-                    })
-                    .onStatus(s -> s.isError(), (req, res) -> {
-                        throw new Upstream("Battle.net returned HTTP " + res.getStatusCode().value() + ".");
-                    })
-                    .body(String.class);
-            if (body == null || body.length() > 2_000_000) throw new Upstream("The armory response was empty or too large.");
+                    .exchange((req, res) -> {
+                        int code = res.getStatusCode().value();
+                        if (code == 404) {
+                            throw new NotFound("No public armory profile for that character in " + settings.namespace() + ".");
+                        }
+                        if (code == 401 || code == 403) {
+                            clearToken();
+                            throw new Upstream("Battle.net refused the request. Check the keys and the namespace.");
+                        }
+                        if (res.getStatusCode().isError()) throw new Upstream("Battle.net returned HTTP " + code + ".");
+                        return BoundedBody.read(res, MAX_BODY);
+                    });
+            if (body == null || body.isEmpty()) throw new Upstream("The armory response was empty or too large.");
             return body;
         } catch (RestClientException e) {
             throw new Upstream("Battle.net did not answer in time or sent an unreadable response.");
@@ -128,12 +132,14 @@ class ArmoryClient {
                     .headers(h -> h.setBasicAuth(settings.clientId(), settings.clientSecret()))
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body("grant_type=client_credentials")
-                    .retrieve()
-                    .onStatus(s -> s.isError(), (req, res) -> {
-                        throw new Upstream(res.getStatusCode().value() == HttpStatus.UNAUTHORIZED.value()
-                                ? "Battle.net rejected the client keys." : "Battle.net could not issue a token.");
-                    })
-                    .body(String.class);
+                    .exchange((req, res) -> {
+                        if (res.getStatusCode().isError()) {
+                            throw new Upstream(res.getStatusCode().value() == HttpStatus.UNAUTHORIZED.value()
+                                    ? "Battle.net rejected the client keys." : "Battle.net could not issue a token.");
+                        }
+                        return BoundedBody.read(res, MAX_TOKEN_BODY);
+                    });
+            if (body == null) throw new Upstream("Battle.net issued an unreadable token.");
             Token t = JSON.readValue(body, Token.class);
             if (t == null || t.accessToken() == null || t.accessToken().isBlank()) throw new Upstream("Battle.net issued no token.");
             token = t.accessToken();
