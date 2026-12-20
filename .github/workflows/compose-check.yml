@@ -37,6 +37,27 @@ jobs:
           jq -e '.current.gear.hp == 5489 and .comparison.gear.hp == 4769 and
                  .sampleSize == 1000 and .reference == "simulated" and
                  .current.median == 335.6 and .comparison.median == 384.71' result.json
+      - name: Check the keyless API paths and the shipped files
+        run: |
+          base=http://127.0.0.1:8080
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          expect() {
+            want=$1; shift
+            got=$(code "$@")
+            echo "$got (want $want): $*"
+            [ "$got" = "$want" ]
+          }
+          expect 503 "$base/api/v1/armory/forever/firstname"
+          expect 400 "$base/api/v1/armory/forever/x"
+          expect 400 "$base/api/v1/armory/bad_realm/firstname"
+          expect 503 "$base/api/v1/logs/AbCdEf0123456789"
+          expect 400 "$base/api/v1/logs/short"
+          jq -c '{ids, anticipation, seconds, uptime, bonusAp, bonusCrit, armor,
+                  ragePerSecond, queueAt, reactionMs, iterations: 100, seed}' example.json > upgrades.json
+          expect 200 --json @upgrades.json "$base/api/v1/upgrades"
+          curl -fsS --json @upgrades.json "$base/api/v1/upgrades" | jq -e '.swaps | length > 0'
+          expect 404 "$base/test-journal.cjs"
+          expect 404 "$base/test.cjs"
       - if: failure()
         run: docker compose logs --tail=80
       - if: always()

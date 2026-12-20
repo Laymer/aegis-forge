@@ -99,6 +99,8 @@ $result.comparison
 
 The API validates both 17-slot lists against `catalog.js` and derives their stats including supported sets. It returns HTTP 400 for invalid scenarios and HTTP 429 when both simulation slots are busy. Rerun an export by POSTing its `request` object. Each result includes per-set summaries, two histogram series and the local reference statistics. `mvn test` covers the gear presets, conflicts, deterministic trials and scoring.
 
+The [GitHub Actions workflow](.github/workflows/compose-check.yml) runs on pushes to `main`. It brings the Compose stack up and checks health, the reference simulation above and, without keys, HTTP 503 for a valid armory name and Warcraft Logs code, HTTP 400 for invalid ones, HTTP 200 with a non-empty swap list from `POST /api/v1/upgrades`, and HTTP 404 for test files such as `test-journal.cjs`.
+
 ### Scope of the combat model
 
 - `shield-1` is a seeded event simulation for a Human Protection Warrior attacking a level 63 target from the front. It starts at 40 rage, models a centered downtime interval and divides damage by full encounter time. Both sets start from the same random seeds. Trial spread describes RNG within these assumptions and excludes uncertainty in the model itself.
