@@ -1,0 +1,22 @@
+{
+  "_comment": "SYNTHETIC fixture. Invented numbers and placeholder names that follow the documented Report/ReportFight types. playerDetails is untyped JSON in the schema; its shape here is an assumption. Not a real report or player.",
+  "data": {"reportData": {"report": {
+    "code": "SynthCode0000001",
+    "title": "Synthetic Barrow Deeps",
+    "fights": [
+      {"id": 1, "encounterID": 0, "name": "Trash", "kill": true, "startTime": 0, "endTime": 60000, "size": 10, "difficulty": 3, "friendlyPlayers": [5, 6, 7]},
+      {"id": 2, "encounterID": 9001, "name": "Chillhowl", "kill": true, "startTime": 100000, "endTime": 250000, "size": 10, "difficulty": 3, "friendlyPlayers": [5, 6, 7]},
+      {"id": 3, "encounterID": 9002, "name": "Elder Tangleclaw", "kill": false, "startTime": 300000, "endTime": 400000, "size": 10, "difficulty": 3, "friendlyPlayers": [5, 6, 7]}
+    ],
+    "masterData": {"actors": [
+      {"id": 5, "name": "Placeholdertank", "subType": "Warrior"},
+      {"id": 6, "name": "Placeholderdps", "subType": "Warrior"},
+      {"id": 7, "name": "Placeholderhealer", "subType": "Priest"}
+    ]},
+    "playerDetails": {"data": {"playerDetails": {
+      "tanks": [{"name": "Placeholdertank", "id": 5, "type": "Warrior", "icon": "Warrior-Protection", "specs": [{"spec": "Protection", "count": 1}]}],
+      "dps": [{"name": "Placeholderdps", "id": 6, "type": "Warrior", "icon": "Warrior-Fury", "specs": [{"spec": "Fury", "count": 1}]}],
+      "healers": [{"name": "Placeholderhealer", "id": 7, "type": "Priest", "icon": "Priest-Holy", "specs": [{"spec": "Holy", "count": 1}]}]
+    }}}
+  }}}
+}

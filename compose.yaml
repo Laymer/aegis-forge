@@ -6,7 +6,8 @@ services:
       target: api
     environment:
       SERVER_ADDRESS: 0.0.0.0
-    # Optional Battle.net keys for /api/v1/armory. The API reads them; the browser never sees them.
+    # Optional keys in an untracked .env: BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET for /api/v1/armory,
+    # WCL_CLIENT_ID and WCL_CLIENT_SECRET for /api/v1/logs. The API reads them; the browser never sees them.
     env_file:
       - path: .env
         required: false

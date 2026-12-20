@@ -71,3 +71,4 @@ console.log('PASS',Object.keys(DB).length,'items,',checked,'legal swaps and all 
 `,context);
 require('./test-journal.cjs');
 require('./test-bis.cjs');
+require('./logs.test.cjs');

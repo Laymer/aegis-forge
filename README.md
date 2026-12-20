@@ -67,6 +67,25 @@ If you already have the source, only the last line is needed. The first build do
 - **Target reached** is the percentage of simulated fights meeting the selected DPS threshold. The eight bundled benchmarks are snapshots of [Archon's Normal Protection Warrior tables](https://www.archon.gg/wow-forever/tier-list/tank-rankings/10-player/normal/chillhowl) retrieved 20 December 2026 over 14 days across both factions. Follow each in-app link to check for changes. For Onyxia or a custom encounter, supply a target manually. Zero disables it.
 - **Local percentile** ranks logged DPS, or the selected set's simulated median, against your imported sample. Without a sample the reference is the comparison set's simulated trials. Each lower value counts as one and a tie counts as half. For example, 310 DPS against `200 220 235 250 255 290 310 325 365 390` earns `100 × (6 + 0.5) / 10 = 65`. Ten kills make a coarse, potentially biased sample. A single published P95 threshold cannot determine a percentile curve. The app never submits results to Warcraft Logs or assigns an official score.
 
+### Import a logged fight
+
+Parse Lab can read one Protection Warrior kill from a public Warcraft Logs report. The import is optional and off by default.
+
+1. Create a client at [Warcraft Logs API clients](https://www.warcraftlogs.com/api/clients/). Put its ID and secret in a `.env` file at the project root. Git ignores this file. Compose passes it to the API only.
+
+   ```powershell
+   Set-Content .env "WCL_CLIENT_ID=your-client-id`nWCL_CLIENT_SECRET=your-client-secret"
+   docker compose up --build --wait
+   $code = Read-Host 'Report code (16 letters and digits)'
+   Invoke-RestMethod "http://127.0.0.1:8080/api/v1/logs/$code"
+   ```
+
+2. In **Parse Lab**, paste the report code or link under **Import a logged fight** and select **Import report**. The API sends only the code, fight IDs and actor IDs to Warcraft Logs. It lists up to 12 pulls, one per kill and Protection Warrior. An import stops starting new queries after 30 seconds and says when pulls were left out.
+3. Select **Fill Parse Lab**. It sets the boss, fight length, melee uptime, incoming rage per second and your logged DPS. Values outside the form limits are clamped, and a note says so. Uptime is estimated from swings and weapon speed. Then run the simulation.
+4. **Simulated against logged** compares each modelled ability's DPS with the log. **Record in history** keeps the error per boss in this browser.
+
+Without keys, `GET /api/v1/logs/{code}` returns HTTP 503 with a readable message. Invalid codes return HTTP 400. On GitHub Pages, paste an `aegis-logs-1` JSON file saved with **Export import** instead. The import is read in the browser and never uploaded. The Warcraft Logs host for WoW Forever was not verified on 20 December 2026. Set `WCL_HOST` in `.env` if your reports live on another `warcraftlogs.com` host. See [ROADMAP.md](ROADMAP.md) for what is unverified.
+
 ### Reproduce a scenario
 
 ```powershell

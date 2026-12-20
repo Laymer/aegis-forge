@@ -88,10 +88,12 @@ const ParseLab=(()=>{
            `<p>Compared with Pre-raid BiS over 1,000 trials per set, with 150-second fights and 95% melee uptime. Select a different preset to see its results.</p>
            <div id="pl-benchmark">${benchmark(0)}</div>`}
         </form>
+        <div id="pl-logs"></div>
         ${local?'':setup()}
        </div>
        <div class="lab-right">
         <div id="pl-result" aria-live="polite"></div>
+        <div id="pl-calib" aria-live="polite"></div>
         <section class="card lab-sheet lab-notes"><h2>${svg('book')} Reading a parse</h2>
           <p>Warcraft Logs evaluates eligible recorded kills against comparable performances. A 95th-percentile damage parse means the DPS is around the top 5% for that comparison. Historical scores can differ from a current ranking. A tank’s damage percentile does not measure survival, threat control or handling of mechanics.</p>
           <p><b>Local percentile</b> ranks your median DPS, or your entered DPS, against the comparison set’s simulated trials or the kills you imported. Half of ties count. Target reached counts fights at or above the chosen DPS goal. It does not predict a Warcraft Logs percentile.</p>
@@ -152,6 +154,7 @@ const ParseLab=(()=>{
       const url=URL.createObjectURL(file),a=document.createElement('a');
       a.href=url;a.download='aegis-parse.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
     };
+    document.dispatchEvent(new CustomEvent('parse:result',{detail:{result:r,request:p,labels}}));
   }
   function example(){
     config.boss=0;
@@ -167,6 +170,7 @@ const ParseLab=(()=>{
     return rows.map(Number);
   }
   function bind(){
+    if(typeof LogsLab==='object')LogsLab.bind();
     if(!local){
       example();
       $('#sampleSet').onchange=e=>{sample=e.target.value;example()};

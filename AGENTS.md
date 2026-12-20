@@ -19,7 +19,7 @@ The same files deploy in two ways:
 
 ## Repository map
 
-- `index.html` is the shell. It loads plain scripts with `defer` in this order: `catalog.js`, `model.js`, `samples.js`, `parse.js`, `armory.js`, `journal.js`, `app.js?v=3`, `bis.js`, `gap.js`, `upgrades.js`. They share globals. There are no modules and no bundler.
+- `index.html` is the shell. It loads plain scripts with `defer` in this order: `catalog.js`, `model.js`, `samples.js`, `parse.js`, `logs.js`, `calibrate.js`, `armory.js`, `journal.js`, `app.js?v=3`, `bis.js`, `gap.js`, `upgrades.js`. They share globals. There are no modules and no bundler.
 - `catalog.js` is data only. `SNAPSHOT` is a one-line price snapshot and `CATALOG` holds the curated items under 15 slot keys (README states the count). Java parses this file too.
 - `model.js` holds logic that never touches the DOM:
   - `SLOTS`, `KEYS`, `DB`, `PRESETS`, `SHARES`, `MATS`, `INGREDIENTS`, `STAT` and `BEST`
@@ -31,6 +31,7 @@ The same files deploy in two ways:
 - `armory.js` is the DOM-free `Armory` namespace: armory and ID-list parsing, slot mapping, journal snapshots, validation and peer comparison. `test-journal.cjs` tests it and `test.cjs` runs that file.
 - `journal.js` is the `Journal` IIFE for `#journal`. It calls `/api/v1/armory/{realm}/{name}` and `/api/v1/simulate` only on localhost.
 - `bis.js` holds the hand-entered best-in-slot lists (`BIS`), data only. `gap.js` holds the DOM-free gap and upgrade-ranking logic, tested by `test-bis.cjs` through `test.cjs`. `upgrades.js` is the `BisView` IIFE that renders them on `#equipment` and calls `POST /api/v1/upgrades` (`UpgradePlanner.java`).
+- `logs.js` (pure, DOM-free, tested by `logs.test.cjs`) and `calibrate.js` (the `LogsLab` UI) load after `parse.js` and before `app.js`. They import Warcraft Logs fights in the `aegis-logs-1` shape and store calibration history under `aegis-v1-parses`. `WarcraftLogs.java`, `LogsMapper.java` and `LogsController.java` serve the opt-in `GET /api/v1/logs/{code}`.
 - `samples.js` holds `PARSE_SAMPLES`, the raw API response for each preset. It is generated. Never edit it by hand.
 - Assets:
   - `style.css` styles the planner and `parse.css` styles Parse Lab.
