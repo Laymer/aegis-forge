@@ -10,6 +10,34 @@ A level 60 Human Protection Warrior planner for WoW Forever. The opening set pri
 
 Warcraft Logs evaluates an eligible performance on a recorded kill. A damage parse at the 95th percentile puts the player around the top 5% of the relevant comparison group. Historical scores can differ from current rankings. Match the encounter, raid size, difficulty, spec, rules partition, metric, time window and any item-level bracket before comparing. The default Forever damage metric can include adds. A high DPS percentile alone tells you little about a main tank's positioning, mitigation, threat lead or survival.
 
+### Stack versions
+
+The 20 December 2026 build targets **Java 27**. Docker supplies the JDK, Maven and runtime. You can keep other Java installations on your PC.
+
+| Component | Version | Where it runs |
+|---|---|---|
+| [Eclipse Temurin](https://github.com/adoptium/temurin27-binaries/releases/tag/jdk-27.0.1.1%2B4) | 27.0.1.1+4 | API runtime, Alpine Linux |
+| [Spring Boot](https://spring.io/projects/spring-boot) | 4.2.1 | Web MVC API and executable JAR |
+| [Apache Maven](https://maven.apache.org/download.cgi) | 3.10.3 | Java 27 build stage |
+| [NGINX](https://nginx.org/en/download.html) | 1.31.11 mainline | Static assets and API proxy |
+| [Node.js](https://nodejs.org/en/download) | 26.15.1 LTS | Equipment tests only |
+| [Docker Compose](https://github.com/docker/compose/releases/tag/v5.8.1) | 5.8.1 | Pinned in CI, supplied locally by Docker Desktop |
+
+Spring Boot manages the compatible dependency versions, including Spring Framework 7.1.1, Tomcat 11.0.30, Jackson Databind 3.1.9 and JUnit Jupiter 6.1.3. The simulation inputs, browser storage keys, port and HTTP endpoints are unchanged.
+
+### Upgrade an existing checkout
+
+From a clean checkout on `main`, run the following in PowerShell. If you use the ZIP instead, extract the new archive into a fresh directory, open that directory in PowerShell and skip the Git command.
+
+```powershell
+git pull --ff-only
+docker compose build --pull
+docker compose up --wait
+Invoke-RestMethod http://127.0.0.1:8080/api/v1/health
+```
+
+Expect `status` to be `UP` and `model` to be `shield-1`. Reopen the same local address in the same browser to see saved gear. The standalone JAR now requires Java 27. Run `java -version` before using it.
+
 ### Start on Windows
 
 Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) with Linux containers and start it. Use PowerShell from the extracted project directory, or clone the repository first.
@@ -24,7 +52,7 @@ If you already have the source, only the last line is needed. The first build do
 
 - Check startup with `docker compose ps` and `docker compose logs --tail=80 api web`. Stop with `docker compose down`.
 - If port 8080 is occupied, set `$env:AEGIS_PORT = "8090"` before starting Compose and use port 8090 in the URL.
-- To run without containers, use JDK 21 and Maven 3.9+, then `mvn clean package` and `java -jar target/aegis-forge.jar`. The standalone ZIP also provides a built `aegis-forge.jar` at the project root for `java -jar aegis-forge.jar` with Java 21. Use one launch method at a time.
+- To build without containers, use JDK 27 and Maven 3.10.3, then `mvn clean verify` and `java -jar target/aegis-forge.jar`. The standalone ZIP also provides a built `aegis-forge.jar` at the project root for `java -jar aegis-forge.jar` with Java 27. Use one launch method at a time.
 - GitHub Pages serves four precomputed Java examples. **Open local build** on Pages transfers the 17 equipped IDs and Anticipation to port 8080. Shopping data, saved sets and local samples stay separate between origins.
 
 ### Compare one change at a time
@@ -98,7 +126,7 @@ Open `index.html` directly for static previews. Use Spring Boot or Compose for c
 - `catalog.js` contains equipment and snapshot data. Prices are integer copper.
 - `model.js` contains presets, ranking order, eligibility, stat and budget logic.
 - `app.js` and `style.css` render the responsive interface.
-- Run `node test.cjs` with Node 20+ for equipment, legal-swap, pricing, cap, set and conflict regression tests. Snapshot price assertions should be updated alongside any new bundled snapshot.
+- Run `node test.cjs` with Node.js 26.15.1 for equipment, legal-swap, pricing, cap, set and conflict regression tests. Snapshot price assertions should be updated alongside any new bundled snapshot.
 
 ## Credits
 
