@@ -33,8 +33,30 @@ All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
 **Data source:** parsed raid logs on Warcraft Logs and Archon.
 
-- **Spike first.** Find the Forever host and partition for the Warcraft Logs v2 GraphQL API. Public data uses client-credentials OAuth.
-- **Import.** An opt-in `GET /api/v1/logs/{code}` takes a public report code. It returns your Protection Warrior fights: encounter, duration, DPS, casts, hits and crits per ability, avoidance, rage gained, and the gear worn on each pull.
-- **Calibration.** Parse Lab fills in fight length, uptime and rage per second automatically. It shows simulated against actual damage for each ability and tracks that error over time. The error decides when `shield-1` needs a new version (`change-combat-model` runbook).
-- **Cohorts.** Public rankings replace the pasted DPS sample. They must match encounter, size, difficulty, partition, metric and bracket, and include gear where the API offers it. Parse history is kept per boss, next to the gear journal.
-- **First slice:** import one report and compare per-ability damage. Rankings follow.
+**Status, 20 December 2026:** the first slice is built on branch `roadmap/3-warcraft-logs`. Rankings cohorts are deferred.
+
+### Spike findings (20 December 2026)
+
+No API key was available, so nothing below was tested against the live API.
+
+- **Hosts.** Public data uses `https://www.warcraftlogs.com/api/v2/client` with a client-credentials token from `https://www.warcraftlogs.com/oauth/token`. User data uses `/api/v2/user` with the authorization-code flow. Sources: the [go-wcl client constants](https://pkg.go.dev/github.com/math280h/go-wcl) and the [Archon API documentation](https://www.archon.gg/wow/articles/help/api-documentation) search snippet. The official docs pages (`warcraftlogs.com/api/docs`, `/v2-api-docs/`, `archon.gg/.../api-documentation`) returned HTTP 403 to the fetcher, so they were not read in full.
+- **Classic flavours.** The official [RPGLogs API SDK](https://github.com/RPGLogs/RPGLogsApiSdk) selects a game with `classic.warcraft` or `vanilla.warcraft`, which implies `classic.` and `vanilla.` hosts. A [2021 Warcraft Tavern report](https://www.warcrafttavern.com/tbc/news/warcraft-logs-unveils-plans-for-servers-as-we-move-toward-tbc/) says era rankings would live on `vanilla.warcraftlogs.com` in a "Season 0" partition.
+- **Unknown.** No page found names the host, zone IDs, encounter IDs or partition for WoW Forever. Archon serves Forever pages under `archon.gg/wow-forever/`, but that does not say which API host holds Forever reports. The API therefore reads `WCL_HOST` (any `*.warcraftlogs.com`, default `www.warcraftlogs.com`). Check it with one real report before trusting an import.
+- **Schema.** The [SDK type docs](https://rpglogs.github.io/RPGLogsApiSdk/) confirm `Report.fights(killType, fightIDs, …)`, `ReportFight` (`encounterID`, `startTime`, `endTime`, `kill`, `size`, `difficulty`, `friendlyPlayers`), `masterData.actors(type, subType)`, `playerDetails(killType, fightIDs, includeCombatantInfo, …)` and `table(dataType, fightIDs, sourceID, abilityID, …)` with `TableDataType` values `DamageDone`, `Casts`, `DamageTaken`, `Resources` and `Summary`.
+- **Unverified shapes.** `table`, `playerDetails` and `rankings` return untyped `JSON`. The mapper assumes the long-standing table layout (`data.entries[]` with `name`, `guid`, `total`, `hitCount`, `critHitCount`, `missCount`, `missdetails`, `hitdetails`; Resources `gains[]`; Summary `gear[]` with WoW inventory slots; `playerDetails.data.playerDetails.{tanks,dps,healers}` with `specs`). It also assumes resource type 1 is rage and that `sourceID` selects the player on a DamageTaken table. Every read is defensive, so a different shape yields zeros rather than errors. The test fixtures are synthetic and follow these assumptions.
+- **Report codes.** Codes are taken as exactly 16 letters and digits, as seen in report links. The docs read did not state this.
+- **Rate limits.** A community sheet mentions 3,600 points an hour for free clients. This is secondhand. One import makes at most 13 queries.
+
+### Built
+
+- `GET /api/v1/logs/{code}` (`WarcraftLogs.java`, `LogsMapper.java`, `LogsController.java`). It validates the code, reads `WCL_CLIENT_ID`, `WCL_CLIENT_SECRET` and `WCL_HOST` from the environment (Compose `env_file: .env`, `required: false`), and returns up to 12 Protection Warrior kills: encounter, duration, DPS, casts, hits, crits and damage per ability, incoming melee avoidance, rage gained and the 17 positional gear IDs. It answers 503 without keys, 400 for a bad code, 404 for a missing report and 502 for upstream failures. RestClient uses 5 s connect and 20 s read timeouts. The two GraphQL queries are documented constants.
+- The `aegis-logs-1` paste-in. Pages and the local app read the same shape from a textarea or file. **Export import** saves one.
+- Calibration in Parse Lab (`logs.js`, `calibrate.js`). It fills boss, fight length, uptime, incoming rage per second and logged DPS, clamping to the form limits with a note. It compares simulated and logged DPS for each modelled ability, and records the error per boss under `aegis-v1-parses`.
+- `logPeers(rows, match)` in `logs.js`. It filters normalized ranking rows by encounter, size, difficulty, partition, metric and bracket, and returns a DPS cohort for Parse Lab or the gear journal.
+
+### Deferred
+
+- **Rankings cohorts.** `Encounter.characterRankings(className, specName, metric, partition, difficulty, size, bracket, page, includeCombatantInfo, …)` is documented, but it returns untyped JSON, and the Forever zone, encounter and partition IDs are unknown. The endpoint waits until a keyed spike records one real response. `logPeers` is ready for its rows.
+- **Per-pull simulation inputs.** Simulated ability values are averages for the selected set over the filled scenario. `shield-1` takes no per-pull gear, avoidance or boss swing timer, and the Scenario fields were not changed. Melee uptime is estimated from swings and weapon speed. Incoming rage is an upper bound when the log does not separate melee rage.
+- **Threat and avoidance comparison.** The import returns incoming avoidance, but the result shape has no simulated avoidance to compare it with.
+- **Live check.** Confirm the host, table shapes and resource ID with a real report and keys, then replace the synthetic fixtures' assumptions with a recorded, anonymised response.

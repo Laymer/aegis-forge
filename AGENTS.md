@@ -27,6 +27,7 @@ The same files deploy in two ways:
   - It reads the globals `state` and `market`, which `app.js` defines (`test.cjs` defines them in tests).
 - `app.js` renders template strings into `innerHTML` and dispatches events through `data-*` attributes and the `actions` table. It also handles localStorage, share links and price refresh.
 - `parse.js` is the `ParseLab` IIFE. It holds the boss benchmarks and form `fields`, POSTs to `/api/v1/simulate`, renders results and exports JSON.
+- `logs.js` (pure, DOM-free, tested by `logs.test.cjs`) and `calibrate.js` (the `LogsLab` UI) load after `parse.js` and before `app.js`. They import Warcraft Logs fights in the `aegis-logs-1` shape and store calibration history under `aegis-v1-parses`. `WarcraftLogs.java`, `LogsMapper.java` and `LogsController.java` serve the opt-in `GET /api/v1/logs/{code}`.
 - `samples.js` holds `PARSE_SAMPLES`, the raw API response for each preset. It is generated. Never edit it by hand.
 - Assets:
   - `style.css` styles the planner and `parse.css` styles Parse Lab.
