@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a101b">
+  <meta name="description" content="Build and price a level 60 Human Protection Warrior set for WoW Forever. Compare pre-raid gear, shopping costs and shield tank stats.">
+  <title>Aegis Forge · Protection Warrior</title>
+  <link rel="icon" href="crest.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap bar">
+    <a class="brand" href="#equipment"><img src="crest.svg" width="38" height="44" alt="">Aegis Forge</a>
+    <nav aria-label="Main"></nav>
+    <div class="estimate"><button class="wallet" data-nav="shopping" aria-label="Open shopping budget"></button><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a></div>
+  </div></header>
+  <main class="wrap" id="app"></main>
+  <noscript>Enable JavaScript to compare equipment and calculate your shopping list.</noscript>
+  <footer class="wrap"><span>WoW Forever · Alliance US PvP · Unofficial fan tool</span>
+    <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>
+    <a href="https://github.com/Laymer/aegis-forge" target="_blank" rel="noopener">GitHub ↗</a>
+  </footer>
+  <dialog id="modal" aria-labelledby="modalName"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
