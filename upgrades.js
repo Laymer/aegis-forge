@@ -4,10 +4,10 @@
 const BisView=(()=>{
   const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-  // The Parse Lab defaults, at a reduced trial count. README lists the bounds.
-  const scenario={seconds:150,uptime:95,bonusAp:600,bonusCrit:8,armor:900,ragePerSecond:12,queueAt:45,reactionMs:80,iterations:200,seed:6060};
+  // Parse Lab's current fight settings (defaults until it is opened), at a reduced trial count.
+  const scenario=()=>upgradeScenario(ParseLab.settings());
   let metric='tps',result=null,busy=false,error='';
-  const loadout=()=>state.ids.join('-')+':'+state.anticipation;
+  const loadout=()=>state.ids.join('-')+':'+state.anticipation+':'+JSON.stringify(scenario());
   const signed=(v,unit='')=>`${v>0?'+':''}${num(v,1)}${unit}`;
   function pick(p,n){
     const a=p.id!=null&&DB[p.id];
@@ -32,8 +32,8 @@ const BisView=(()=>{
     return `<div class="titleline gap"><h3>Next upgrades</h3><div class="filter">
       <select id="bis-metric" aria-label="Rank by">${options(UPGRADE_METRICS,metric)}</select>
       <button class="btn" data-act="rankUpgrades" ${busy?'disabled':''}>${svg('swords',16)} ${busy?'Simulating…':result?'Rank again':'Rank upgrades'}</button></div></div>
-      <p role="status" class="${error?'warn':'muted'}">${error?esc(error):busy?'Simulating every legal swap.':result&&!fresh?'Equipment changed. Rank again.':''}</p>
-      ${r?`<p>${num(result.iterations)} trials per swap on seed ${result.seed}, ${scenario.seconds}-second fights. Gains are <code>shield-1</code> model outputs and carry trial noise. Gold ranks gain per gold at your prices. Owned items rank first.</p>
+      <p role="status" class="${error?'warn':'muted'}">${error?esc(error):busy?'Simulating every legal swap.':result&&!fresh?'Equipment or Parse Lab settings changed. Rank again.':''}</p>
+      ${r?`<p>${num(result.iterations)} trials per swap on seed ${result.seed}, ${result.scenario.seconds}-second fights at ${result.scenario.uptime}% uptime, with your Parse Lab settings. Gains are <code>shield-1</code> model outputs and carry trial noise. Gold ranks gain per gold at your prices. Owned items rank first.</p>
       ${r.gold.length?`<div class="rankwrap"><table class="bis-rank"><thead><tr><th>Buy or craft</th><th>Slot</th><th>Change</th><th>Cost</th><th>${UPGRADE_METRICS[metric]} per gold</th></tr></thead><tbody>
        ${r.gold.map(s=>row(s,`<td>${s.cost||!state.owned[s.id]?gold(s.cost):'Owned'}</td><td>${s.perGold===Infinity?'—':num(s.perGold,3)}</td>`)).join('')}</tbody></table></div>`:'<p>No priced swap improves this metric.</p>'}
       ${r.effort.length?`<div class="rankwrap"><table class="bis-rank"><thead><tr><th>Earn</th><th>Slot</th><th>Change</th><th>Effort</th><th>Source</th></tr></thead><tbody>
@@ -60,13 +60,13 @@ const BisView=(()=>{
   async function run(){
     if(busy)return;
     busy=true;error='';redraw();
-    const key=loadout(),body=JSON.stringify({ids:state.ids.slice(),anticipation:state.anticipation,...scenario});
+    const key=loadout(),sc=scenario(),body=JSON.stringify({ids:state.ids.slice(),anticipation:state.anticipation,...sc});
     try{
       const response=await fetch('/api/v1/upgrades',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(60000)});
       if(!response.headers.get('content-type')?.includes('application/json'))throw Error('Spring Boot is unavailable. Check docker compose ps.');
       const json=await response.json();
       if(!response.ok)throw Error(json.error||'Ranking failed.');
-      result={key,swaps:readUpgrades(json),iterations:Number(json.iterations)||0,seed:Number(json.seed)||0};
+      result={key,scenario:sc,swaps:readUpgrades(json),iterations:Number(json.iterations)||0,seed:Number(json.seed)||0};
     }catch(e){error=e.name==='TimeoutError'?'The ranking took too long. Try again.':e.message}
     finally{busy=false;redraw()}
   }

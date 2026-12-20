@@ -47,7 +47,7 @@ All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
 - **Data. Built.** `bis.js` holds one dated list per source, with links. It follows the `catalog.js` pattern, so it ships everywhere (AGENTS.md, "Coupled changes" 9). Lists are entered by hand through the `refresh-snapshots` runbook, section D. Nothing is scraped.
 - **Gap view. Built.** Each slot shows how the equipped item compares with each list and with their consensus (`gap.js`, tested in `test-bis.cjs`). The compare dialog badges the items each list picks.
-- **Upgrade ranking. Built.** `POST /api/v1/upgrades` (`UpgradePlanner.java`) simulates every legal single-slot swap on common seeds, at 100–500 trials, and returns the change in DPS, TPS, health and passive boss crit for each. It shares the `Semaphore(2)` slots and caps total work. The browser applies its own prices (snapshot, overrides, owned items) and ranks the next five upgrades by gain per gold. Items from dungeons, quests, currency, PvP or reputation are ranked by effort tier instead. Pages shows the gap view and says that ranking needs the API.
+- **Upgrade ranking. Built.** `POST /api/v1/upgrades` (`UpgradePlanner.java`) simulates every legal single-slot swap on common seeds, at 100–500 trials, and returns the change in DPS, TPS, health and passive boss crit for each. It shares the `Semaphore(2)` slots and caps total work. The browser applies its own prices (snapshot, overrides, owned items) and ranks the next five upgrades by gain per gold. Items from dungeons, quests, currency, PvP or reputation are ranked by effort tier instead. The request carries the current Parse Lab fight settings, or the defaults if Parse Lab has not been opened, with trials bounded at 100–200 by fight length. Pages shows the gap view and says that ranking needs the API.
 
 **What the sources showed on 20 December 2026:**
 
@@ -59,7 +59,6 @@ All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
 - Adding the 12 missing WFP items to `catalog.js`. Each needs a tooltip, stats, source, note and sprite (`add-catalog-item` runbook), and the icon grid has one free cell (AGENTS.md, "Coupled changes" 12). Until then they show by name and cannot be equipped, simulated or priced.
 - Filling the Icy Veins and Wowhead lists. Someone has to read the pages in a browser and enter them through runbook section D.
-- Ranking uses the Parse Lab default scenario. Passing the Parse Lab form settings to the ranking is a follow-up.
 
 ## 3. Warcraft Logs import and a calibrated Parse Lab
 
