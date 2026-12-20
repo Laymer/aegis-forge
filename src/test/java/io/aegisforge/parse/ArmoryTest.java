@@ -56,6 +56,7 @@ class ArmoryTest {
         assertEquals(1169, r.ids().get(15));
         assertEquals(List.of(new ArmoryMapper.Missing(3, "Back", 999999001, "Synthetic item 3")), r.missing());
         assertEquals(List.of("SHIRT", "TABARD"), r.ignored());
+        assertEquals(List.of(), r.issues());
     }
 
     @Test
@@ -65,12 +66,14 @@ class ArmoryTest {
     }
 
     @Test
-    void wrongSlotItemsAreNeitherMappedNorMissing() {
+    void wrongSlotItemsAreIssuesNotMissing() {
         String body = "{\"equipped_items\":[{\"item\":{\"id\":1169},\"slot\":{\"type\":\"HEAD\"}},"
                 + "{\"item\":{\"id\":-4},\"slot\":{\"type\":\"NECK\"}},{\"slot\":{\"type\":\"BACK\"}}]}";
         var r = ArmoryMapper.map(body, "forever", "example-tank", "ns", CATALOG);
         assertNull(r.ids().get(0));
         assertEquals(List.of(), r.missing());
+        assertEquals(List.of("Head: item 1169 belongs to another slot", "Neck: invalid item ID", "Back: invalid item ID"),
+                r.issues());
         assertEquals("example-tank", r.name());
     }
 

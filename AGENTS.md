@@ -76,7 +76,7 @@ These are the places where one edit silently requires another. Read the relevant
    - Java reads `id`, `name`, `group` and `stats`. It requires IDs that are positive and unique across all slots, every slot key, and `dps` and `speed` on main-hand weapons.
    - `node test.cjs` runs the file as JavaScript, so it misses JSON errors such as `+10`, trailing commas or comments. Run the strict-JSON check or `docker compose build api` after editing.
 2. **Stat formulas exist in two languages.** `stats()` in `model.js` and `GearCatalog.resolve()` both hold the Human Warrior base stats and the set bonuses for Valor, Heroism and Imperial Plate, which are matched by item name. Change both together. `GearCatalogTest` pins the exact `Gear` of every preset.
-3. **Simulation inputs are mirrored.** The `Simulator.Scenario` fields and their `validate()` bounds must match `fields`, `parseCohort()` and the request object in `parse.js`, and the ranges stated in README. The API rejects unknown JSON properties, so add a request field on both sides at once. NGINX caps request bodies at 128 KB.
+3. **Simulation inputs are mirrored.** The `Simulator.Scenario` fields and their `validate()` bounds must match `fields`, `parseCohort()` and the request object in `parse.js`, the `median()` request in `journal.js` (a copy of `example.json` with the user's Anticipation rank), and the ranges stated in README. The API rejects unknown JSON properties, so add a request field on both sides at once. NGINX caps request bodies at 128 KB.
 4. **Seeded results are pinned.** These inputs change the reference output: `Simulator`, the stat formulas, preset IDs, `example.json` and the stats of any item in a preset. After changing any of them, update:
    - the pins in `SimulatorTest` and `GearCatalogTest`
    - the CI `jq` check
@@ -85,7 +85,7 @@ These are the places where one edit silently requires another. Read the relevant
 
    If the behaviour changed on purpose, also bump the model id `shield-1`. See the `change-combat-model` runbook.
 5. **Prices are pinned.** For the bundled `SNAPSHOT`, `test.cjs` asserts exact copper totals (`22582823`, `6326002`, `4750000`, `1980000`) and assumes item 22385 has no quote. README states the snapshot's date. `app.js` discards saved markets older than `SNAPSHOT.ts`.
-6. **Benchmarks are dated.** `bosses` in `parse.js` holds `[name, Archon path, P95 DPS, parse count]`. The raid label comes from list position (`b<3` means Barrow Deeps). Chillhowl's P95 (315) is also the default target in three places in `parse.js` and in `example.json`, and it feeds `targetPercent` in `samples.js`.
+6. **Benchmarks are dated.** `bosses` in `parse.js` holds `[name, Archon path, P95 DPS, parse count]`. The raid label comes from list position (`b<3` means Barrow Deeps). Chillhowl's P95 (315) is also the default target in three places in `parse.js`, in `example.json` and in `median()` in `journal.js`, and it feeds `targetPercent` in `samples.js`.
 7. **Raider shares come from one snapshot.** These come from the same WoW Forever Progress snapshot, so change them together: `PRESETS.seen.ids`, `SHARES` and the "3,351" count in `model.js`, the `#guide` text in `app.js`, and README.
 8. **Code refers to specific item IDs.**
    - 12640 (Lionheart Helm) in `MATS` and `lion()`
@@ -97,7 +97,7 @@ These are the places where one edit silently requires another. Read the relevant
 9. **Shipping uses an allowlist.** Pages serves every file. Docker and the JAR ship only what `.dockerignore`, both `COPY` lines in the Dockerfile and the `pom.xml` resources all list. That is currently `index.html`, `*.js`, `*.css`, `*.woff`, `*.svg`, `*.webp` and `Cinzel-OFL.txt`. A new file type or folder needs all three.
 10. **Versions move together.** The Docker image tags, the `pom.xml` parent and `java.version`, the CI Node, Compose and action versions, and the README "Stack versions" table form one upgrade.
 11. **Compatibility.** Keep these working:
-    - the localStorage keys `aegis-v1-build`, `aegis-v1-market`, `aegis-v1-lastcheck` and `aegis-v1-journal` (journal version 1)
+    - the localStorage keys `aegis-v1-build`, `aegis-v1-market`, `aegis-v1-lastcheck` and `aegis-v1-journal` (journal version 1; `aegis-v1-journal-backup` keeps a stored journal whose entries no longer pass validation)
     - the state shape from `initial()`, so old saves still load (invalid saves reset to the default)
     - share links in the form `?gear=<17 IDs joined by ->&ant=<0-5>`
     - the five hash routes

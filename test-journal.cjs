@@ -77,6 +77,8 @@ assert.throws(()=>Armory.parse(Array(61).fill(1).join(' ')));
 const apiIds=PRESETS.fast.ids.slice();apiIds[3]=null;
 r=Armory.parse(JSON.stringify({name:'Example Tank',realm:'forever',ids:apiIds,missing:[{slot:3,id:888888,name:'Synthetic Cloak'}]}));
 assert.equal(r.source,'api');assert.equal(r.ids[3],null);assert.equal(r.missing[0].n,3);
+r=Armory.parse(JSON.stringify({name:'x',ids:apiIds,missing:[],issues:['Head: item 1169 belongs to another slot',7]}));
+assert.deepEqual(r.issues,['Head: item 1169 belongs to another slot']);
 
 // Escaping for imported names.
 assert.equal(Armory.esc('<img src=x onerror="a">&\\''),'&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;');
@@ -120,6 +122,13 @@ for(const bad of [null,{v:2},{v:1,snapshots:'x'},{v:1,snapshots:[{...s1,date:'ye
   assert.throws(()=>Armory.check(bad));
 assert.equal(Armory.check({v:1,snapshots:[{...s1,note:'<b>x</b>'.repeat(30)}]}).snapshots[0].note.length,80);
 
+// A stored journal with one stale entry keeps the rest instead of resetting.
+let sv=Armory.salvage({v:1,snapshots:[s1,{...s1,ids:[1,2,3]}],peers:[{name:'',date:'x'}]});
+assert.equal(sv.journal.snapshots.length,1);assert.equal(sv.skipped,2);
+assert.equal(Armory.salvage(JSON.parse(JSON.stringify(journal))).skipped,0);
+assert.equal(Armory.salvage({v:9}).skipped,1);
+assert.deepEqual(Armory.salvage({v:9}).journal,Armory.empty());
+
 // Peers keep unknown items as null and compare slot by slot.
 const pr=Armory.peer({...Armory.fromProfile(synthetic(odd)),name:'Placeholder Peer'},'2026-12-20');
 assert.equal(pr.ids[0],null);assert.deepEqual(pr.missing,[999999001]);
@@ -128,6 +137,8 @@ let cmp=Armory.compare(PRESETS.fast.ids,pr);
 assert.equal(cmp.shared,16);assert.equal(cmp.stats,null);
 cmp=Armory.compare(PRESETS.fast.ids,Armory.peer({...Armory.parse(PRESETS.bis.ids.join(' ')),name:'Placeholder Two'}));
 assert.equal(cmp.stats.hp,4769);
+const bisPeer=Armory.peer({...Armory.parse(PRESETS.bis.ids.join(' ')),name:'Placeholder Two'});
+assert.deepEqual(Armory.compare(PRESETS.fast.ids,bisPeer,0).stats,stats(PRESETS.bis.ids,0));
 assert.throws(()=>Armory.peer({name:' ',ids:PRESETS.bis.ids,missing:[]}));
 console.log('PASS armory import, journal and peer assertions.');
 `,context);

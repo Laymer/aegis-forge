@@ -12,7 +12,7 @@ All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
 ## 1. Armory sync and gear journal
 
-**Status, 20 December 2026:** the first slice and the opt-in API are built on branch `roadmap/1-armory-journal`. Open `#journal`.
+**Status, 20 December 2026:** the first slice and the opt-in API are built. Open `#journal`. Live Battle.net access is not verified.
 
 **Data source:** the WoW Forever US PvP armory.
 
@@ -29,7 +29,7 @@ All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
 - **Paste-in import (Pages, no key).** `armory.js` reads Profile API equipment JSON, the API's own response, share links, addon item links (`item:12640:…`) and plain ID lists. Seventeen IDs in slot order map by position. Other lists fill slots by item type. Every result goes through `conflict()` and `valid()`. Slots with no import keep the current item. Items missing from the catalogue link to the `add-catalog-item` runbook.
 - **Opt-in `GET /api/v1/armory/{realm}/{name}`.** Realm `forever` drops the realm segment. It validates strictly, uses client credentials with keys from `.env`, returns the 17-slot mapping, the missing items and the ignored slots, and answers 503 without keys, 404 for an unknown character and 502 for Battle.net failures. JUnit tests use `MockRestServiceServer` and a synthetic fixture.
-- **Journal.** Dated snapshots under `aegis-v1-journal`, with JSON export and validated import. Six inline SVG charts show health, hit, expertise, Defense, median DPS and gold spent. Median DPS comes from a local run with the `example.json` settings, then from the matching `samples.js` preset at Anticipation 5, and is otherwise blank. New gear since the previous snapshot can be marked owned in the shopping list.
+- **Journal.** Dated snapshots under `aegis-v1-journal`, with JSON export and validated import. Six inline SVG charts show health, hit, expertise, Defense, median DPS and gold spent. Median DPS comes from a local run with the `example.json` settings and the chosen Anticipation rank, then from the matching `samples.js` preset at Anticipation 5, and is otherwise blank. New gear since the previous snapshot can be marked owned in the shopping list.
 - **Peers.** Import another Protection Warrior the same way, name them and compare slot by slot. Stats appear when all 17 of their items are in the catalogue.
 
 ### Deferred

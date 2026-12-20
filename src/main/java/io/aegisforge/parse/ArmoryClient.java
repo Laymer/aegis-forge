@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClient;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
@@ -111,8 +111,8 @@ class ArmoryClient {
                     .body(String.class);
             if (body == null || body.length() > 2_000_000) throw new Upstream("The armory response was empty or too large.");
             return body;
-        } catch (ResourceAccessException e) {
-            throw new Upstream("Battle.net did not answer in time.");
+        } catch (RestClientException e) {
+            throw new Upstream("Battle.net did not answer in time or sent an unreadable response.");
         }
     }
 
@@ -141,8 +141,8 @@ class ArmoryClient {
             return token;
         } catch (JacksonException e) {
             throw new Upstream("Battle.net issued an unreadable token.");
-        } catch (ResourceAccessException e) {
-            throw new Upstream("Battle.net did not answer in time.");
+        } catch (RestClientException e) {
+            throw new Upstream("Battle.net did not answer in time or sent an unreadable token response.");
         }
     }
 }

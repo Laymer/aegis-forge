@@ -26,7 +26,7 @@ public final class ArmoryMapper {
 
     public record Missing(int slot, String label, int id, String name) {}
     public record Result(String name, String realm, String namespace, List<Integer> ids, List<Missing> missing,
-                  List<String> ignored) {}
+                  List<String> ignored, List<String> issues) {}
 
     record Profile(Character character, @JsonProperty("equipped_items") List<Equipped> equippedItems) {}
     record Character(String name) {}
@@ -49,6 +49,7 @@ public final class ArmoryMapper {
         var ids = Arrays.asList(new Integer[SLOT_TYPES.size()]);
         var missing = new ArrayList<Missing>();
         var ignored = new ArrayList<String>();
+        var issues = new ArrayList<String>();
         for (Equipped e : profile.equippedItems().subList(0, Math.min(40, profile.equippedItems().size()))) {
             String type = e == null || e.slot() == null ? null : e.slot().type();
             int n = type == null ? -1 : SLOT_TYPES.indexOf(type);
@@ -57,14 +58,18 @@ public final class ArmoryMapper {
                 continue;
             }
             Long raw = e.item() == null ? null : e.item().id();
-            if (raw == null || raw <= 0 || raw >= 1_000_000_000L) continue;
+            if (raw == null || raw <= 0 || raw >= 1_000_000_000L) {
+                issues.add(LABELS.get(n) + ": invalid item ID");
+                continue;
+            }
             int id = raw.intValue();
             if (catalog.fits(n, id)) ids.set(n, id);
-            else if (!catalog.known(id)) missing.add(new Missing(n, LABELS.get(n), id, label(e.name())));
+            else if (catalog.known(id)) issues.add(LABELS.get(n) + ": item " + id + " belongs to another slot");
+            else missing.add(new Missing(n, LABELS.get(n), id, label(e.name())));
         }
         String name = profile.character() != null && profile.character().name() != null
                 ? trim(profile.character().name(), 40) : fallbackName;
-        return new Result(name, realm, namespace, ids, List.copyOf(missing), List.copyOf(ignored));
+        return new Result(name, realm, namespace, ids, List.copyOf(missing), List.copyOf(ignored), List.copyOf(issues));
     }
 
     private static String label(Object name) {

@@ -36,7 +36,8 @@ const Armory=(()=>{
     const ids=o.ids.map((id,n)=>isId(id)&&fits(n,id)?id:null);
     const missing=(Array.isArray(o.missing)?o.missing:[]).filter(m=>isId(m?.id)).slice(0,40)
       .map(m=>({n:Number.isInteger(m.slot)&&m.slot>=0&&m.slot<SLOTS.length?m.slot:null,id:m.id,name:label(m.name)}));
-    return {source:'api',name:cleanName(o.name),ids,missing,issues:[],ignored:[]};
+    const issues=(Array.isArray(o.issues)?o.issues:[]).filter(t=>typeof t==='string').slice(0,40).map(t=>t.slice(0,120));
+    return {source:'api',name:cleanName(o.name),ids,missing,issues,ignored:[]};
   }
   // Item IDs: a share link, item links such as |Hitem:12640:...|h, or plain numbers.
   // Seventeen numbers that fit their positions are read positionally (0 leaves a slot empty).
@@ -135,6 +136,16 @@ const Armory=(()=>{
     if(!Array.isArray(peers)||peers.length>MAX_PEERS)throw Error(`Use at most ${MAX_PEERS} peers.`);
     return {v:1,snapshots:sorted(snaps.map(checkSnapshot)),peers:peers.map(checkPeer)};
   }
+  // Lenient read of the stored journal: entries that no longer pass check() (for example after a
+  // catalogue change) are skipped and counted instead of discarding the whole journal.
+  function salvage(data){
+    try{return {journal:check(data),skipped:0}}catch{}
+    if(!data||typeof data!=='object'||data.v!==1)return {journal:empty(),skipped:data==null?0:1};
+    const keep=(list,fn)=>(Array.isArray(list)?list:[]).flatMap((x,i)=>{try{return [fn(x,i)]}catch{return []}});
+    const snapshots=sorted(keep(data.snapshots,checkSnapshot)).slice(-MAX_SNAPSHOTS),peers=keep(data.peers,checkPeer).slice(-MAX_PEERS);
+    const total=(Array.isArray(data.snapshots)?data.snapshots.length:0)+(Array.isArray(data.peers)?data.peers.length:0);
+    return {journal:{v:1,snapshots,peers},skipped:total-snapshots.length-peers.length};
+  }
   const sorted=list=>list.map((s,i)=>[s,i]).sort((a,b)=>a[0].date<b[0].date?-1:a[0].date>b[0].date?1:a[1]-b[1]).map(x=>x[0]);
   // Items in ids that the previous loadout did not hold anywhere (ring and trinket order is ignored).
   const newGear=(prev,ids)=>ids.flatMap((id,n)=>prev&&prev.includes(id)?[]:[{n,id}]);
@@ -149,10 +160,11 @@ const Armory=(()=>{
     return snaps.map(s=>({date:s.date,value:key==='spent'?s.spent/10000:s[key]})).filter(p=>p.value!==null&&p.value!==undefined);
   }
   // Slot-by-slot peer comparison. Stats only when the peer's loadout is complete and legal here.
-  function compare(mine,p){
+  // Both sides use the same Anticipation rank, so only the items differ.
+  function compare(mine,p,anticipation=5){
     const rows=SLOTS.map((s,n)=>({n,slot:s,mine:mine[n],theirs:p.ids[n],same:mine[n]===p.ids[n]}));
-    return {rows,stats:valid(p.ids)?stats(p.ids):null,shared:rows.filter(r=>r.same).length};
+    return {rows,stats:valid(p.ids)?stats(p.ids,anticipation):null,shared:rows.filter(r=>r.same).length};
   }
   return {RUNBOOK,TYPES,esc,parse,fromProfile,fromApi,fromList,merge,today,isDate,empty,sampleMedian,snapshot,
-    check,peer,newGear,newLines,newCost,METRICS,series,compare,sorted};
+    check,salvage,peer,newGear,newLines,newCost,METRICS,series,compare,sorted};
 })();

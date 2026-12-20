@@ -11,7 +11,13 @@ const Journal=(()=>{
   const peerSources=[];
   function load(){
     if(journal)return journal;
-    try{journal=Armory.check(read('journal')??Armory.empty())}catch{journal=Armory.empty()}
+    const raw=read('journal'),{journal:j,skipped}=Armory.salvage(raw??Armory.empty());
+    journal=j;
+    if(skipped){
+      // Keep the unreadable original once, so a catalogue change never silently erases the journal.
+      if(read('journal-backup')==null)storeLocal('journal-backup',raw);
+      note=`!${skipped} saved journal ${skipped===1?'entry no longer matches':'entries no longer match'} this catalogue and ${skipped===1?'was':'were'} skipped. The original is kept under aegis-v1-journal-backup.`;
+    }
     return journal;
   }
   const store=()=>storeLocal('journal',journal);
@@ -78,7 +84,7 @@ const Journal=(()=>{
     const hook=`<p class="tiny">Warcraft Logs rankings as a peer source are deferred to roadmap idea 3.${peerSources.length?' Sources: '+peerSources.map(s=>esc(s.label)).join(', ')+'.':''}</p>`;
     if(!p.length)return `<p>Import a Protection Warrior above, the same way as your own gear, then choose <b>Add as peer</b>.</p>${hook}`;
     peerAt=Math.min(peerAt,p.length-1);
-    const c=Armory.compare(state.ids,p[peerAt]),mine=stats(state.ids,state.anticipation);
+    const c=Armory.compare(state.ids,p[peerAt],state.anticipation),mine=stats(state.ids,state.anticipation);
     return `<label class="setting">Peer <select id="jr-peer">${p.map((x,i)=>`<option value="${i}" ${i===peerAt?'selected':''}>${esc(x.name)} · ${x.date}</option>`).join('')}</select></label>
       <p>${c.shared} of 17 slots match your equipped set.${p[peerAt].missing.length?` ${p[peerAt].missing.length} of their items are not in this catalogue (${p[peerAt].missing.join(', ')}).`:''}</p>
       ${c.stats?`<div class="pl-grid"><small>Stat</small><b>You</b><b>${esc(p[peerAt].name)}</b>${[['hp','Health'],['hit','Hit'],['exp','Expertise'],['def','Defense'],['bv','Block value']].map(([k,t])=>`<span>${t}</span><span>${value(k,mine[k])}</span><span>${value(k,c.stats[k])}</span>`).join('')}</div>`:'<p class="muted">Stats need all 17 of their items in the catalogue.</p>'}
@@ -109,7 +115,7 @@ const Journal=(()=>{
        <label>Gold spent <input type="number" name="spent" min="0" max="1000000" step="0.0001" required value="${spent/10000}"></label>
        <label>Note <input name="note" maxlength="80" placeholder="Optional"></label>
        <button class="btn gold" type="submit" ${busy?'disabled':''}>Save equipped set</button></form>
-      <p class="tiny">Gold spent defaults to the previous total plus today’s prices for new purchases. ${local?'Median DPS comes from a local run with the example.json settings.':'Median DPS comes from the saved Java sample when the set matches a preset at Anticipation 5.'} ${credit()}</p>
+      <p class="tiny">Gold spent defaults to the previous total plus today’s prices for new purchases. ${local?'Median DPS comes from a local run with the example.json settings and your Anticipation rank.':'Median DPS comes from the saved Java sample when the set matches a preset at Anticipation 5.'} ${credit()}</p>
       <div class="filter"><button class="link" data-j="export" ${journal.snapshots.length||journal.peers.length?'':'disabled'}>Export JSON</button>
        <label class="link jr-file">Import JSON <input id="jr-import" type="file" accept=".json,application/json"></label></div>
       <p class="tiny">Export saves snapshots and peers in one file. Import checks every entry against this catalogue and replaces the journal on this device.</p>
