@@ -1,0 +1,27 @@
+name: Parse Lab checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node test.cjs
+      - run: docker compose up --build --wait --wait-timeout 120
+      - name: Check both services and run the reference simulation
+        run: |
+          curl -fsS http://127.0.0.1:8080/ | grep -q parse.js
+          curl -fsS http://127.0.0.1:8080/api/v1/health | jq -e '.status == "UP"'
+          curl -fsS --json @example.json http://127.0.0.1:8080/api/v1/simulate > result.json
+          jq -e '.current.gear.hp == 5489 and .comparison.gear.hp == 4769 and .sampleSize == 1000 and .reference == "simulated" and .current.median > 330 and .comparison.median > 380' result.json
+      - if: failure()
+        run: docker compose logs --tail=80
+      - if: always()
+        run: docker compose down
