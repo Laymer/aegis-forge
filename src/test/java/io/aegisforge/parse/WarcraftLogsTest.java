@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Uses only the synthetic recorded responses in src/test/resources/wcl. No network. */
 class WarcraftLogsTest {
@@ -101,5 +104,38 @@ class WarcraftLogsTest {
         var logs = new WarcraftLogs("", "", "evil.example.com");
         assertEquals("www.warcraftlogs.com", logs.host());
         assertTrue(WarcraftLogs.REPORT_QUERY.contains("killType: Kills"));
+    }
+
+    @Test void sumsMeleeSplitByAttacker() {
+        JsonNode tables = fixture("synthetic-fight.json");
+        var taken = (ArrayNode) tables.path("data").path("reportData").path("report").path("taken").path("data").path("entries");
+        taken.add(taken.get(0).deepCopy());
+        var logs = new WarcraftLogs("www.warcraftlogs.com", (q, v) -> q == WarcraftLogs.REPORT_QUERY
+                ? fixture("synthetic-report.json") : tables);
+        assertEquals(new LogsMapper.Avoidance(150, 8, 12, 10, 40), logs.report(CODE).fights().getFirst().avoidance());
+    }
+
+    @Test void stopsAtTheTimeBudgetAndSaysSo() {
+        JsonNode report = fixture("synthetic-report.json");
+        var fights = (ArrayNode) report.path("data").path("reportData").path("report").path("fights");
+        var again = (ObjectNode) fights.get(1).deepCopy();
+        again.put("id", 4);
+        fights.add(again);
+        var calls = new ArrayList<Call>();
+        var logs = new WarcraftLogs("www.warcraftlogs.com", (q, v) -> {
+            calls.add(new Call(q, v));
+            return q == WarcraftLogs.REPORT_QUERY ? report : fixture("synthetic-fight.json");
+        }, Duration.ZERO);
+        var result = logs.report(CODE);
+        // The first pull always loads. The second would start past the budget.
+        assertEquals(1, result.fights().size());
+        assertTrue(result.truncated());
+        assertEquals(2, calls.size());
+    }
+
+    @Test void upstreamErrorsAreReadable() {
+        var logs = new WarcraftLogs("www.warcraftlogs.com",
+                (q, v) -> JSON.readTree("{\"errors\":[{\"message\":\"You do not have permission to view this report.\"}]}"));
+        assertEquals(403, assertThrows(WarcraftLogs.Failure.class, () -> logs.report(CODE)).status);
     }
 }

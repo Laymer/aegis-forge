@@ -27,6 +27,7 @@ function logClean(x){
   return {format:LOG_FORMAT,code:typeof x.code==='string'&&logCode(x.code)?x.code:'',title:str(x.title??''),
     host:str(x.host??''),truncated:!!x.truncated,fights:x.fights.map(f=>{
       if(!f||typeof f!=='object'||!Array.isArray(f.abilities)||f.abilities.length>40||!Array.isArray(f.gear)||f.gear.length!==17)fail();
+      if(f.abilities.some(b=>!b||typeof b!=='object'))fail();
       const a=f.avoidance&&typeof f.avoidance==='object'?f.avoidance:fail();
       return {id:int(f.id),encounterId:int(f.encounterId),encounter:str(f.encounter),kill:!!f.kill,size:int(f.size??0,100),
         difficulty:int(f.difficulty??0,1000),seconds:n(f.seconds,86400),player:str(f.player??''),damage:n(f.damage),dps:n(f.dps,100000),
@@ -83,16 +84,17 @@ function logCompare(sim,f){
 }
 
 // History is {boss:[entry,...]} in aegis-v1-parses. Anything malformed resets to {}.
+// Boss names come from imports, so reads and writes use own properties only ("__proto__" is a name too).
 function logHistoryClean(x){
   if(!x||typeof x!=='object'||Array.isArray(x))return {};
-  const ok=e=>e&&typeof e==='object'&&Number.isSafeInteger(e.ts)&&typeof e.model==='string'&&(e.error===null||Number.isFinite(e.error));
+  const ok=e=>e&&typeof e==='object'&&Number.isSafeInteger(e.ts)&&e.ts>=0&&e.ts<=8.64e15&&typeof e.model==='string'&&(e.error===null||Number.isFinite(e.error));
   return Object.fromEntries(Object.entries(x).filter(([k,v])=>k.length<=80&&Array.isArray(v)).slice(0,50)
     .map(([k,v])=>[k,v.filter(ok).slice(-LOG_HISTORY_CAP)]));
 }
+const logHistoryGet=(h,boss)=>{const key=String(boss).slice(0,80);return h&&Object.hasOwn(h,key)&&Array.isArray(h[key])?h[key]:[]};
 function logHistoryAdd(history,boss,entry){
   const h=logHistoryClean(history),key=String(boss).slice(0,80);
-  h[key]=[...(h[key]||[]),entry].slice(-LOG_HISTORY_CAP);
-  return h;
+  return {...h,[key]:[...logHistoryGet(h,key),entry].slice(-LOG_HISTORY_CAP)};
 }
 
 // Positional IDs from a log, with the ones the catalogue lacks (add-catalog-item covers them).

@@ -29,7 +29,7 @@ const LogsLab=(()=>{
     const a=f.avoidance,g=logGear(f),speed=DB[f.gear[14]]?.stats.speed||0;
     const link=g.complete&&valid(g.ids)?'?gear='+g.ids.join('-')+'&ant='+state.anticipation+'#equipment':'';
     return `<label>Logged fight<select id="log-fight">${report.fights.map((x,i)=>`<option value="${i}"${i===pick?' selected':''}>${logEsc(x.encounter)} · ${logEsc(x.player)} · ${clock(x.seconds)} · ${num(x.dps,1)} DPS</option>`).join('')}</select></label>
-      <p class="hint">${logEsc(report.title)}${report.truncated?' · First 12 pulls only':''} · ${num(f.seconds,1)} s · ${num(f.dps,1)} DPS · ${num(f.rageGained)} rage gained</p>
+      <p class="hint">${logEsc(report.title)}${report.truncated?' · Some pulls were left out':''} · ${num(f.seconds,1)} s · ${num(f.dps,1)} DPS · ${num(f.rageGained)} rage gained</p>
       <p class="hint">Incoming swings ${num(a.swings)} · Miss ${share(a.miss,a)}% · Dodge ${share(a.dodge,a)}% · Parry ${share(a.parry,a)}% · Block ${share(a.block,a)}%</p>
       <p class="hint">${g.missing.length?num(g.missing.length)+' logged items are not in the catalogue: '+g.missing.map(logEsc).join(', ')+'.':g.complete?'Every logged item is in the catalogue.':'Some slots were empty in the log.'}${link?' <a href="'+link+'">Open the logged gear</a>':''}${speed?'':' The main hand has no catalogue speed, so uptime stays manual.'}</p>
       <div class="filter">${local?'<button type="button" class="btn gold" id="log-fill">Fill Parse Lab</button>':''}<button type="button" class="link" id="log-export">Export import</button></div>
@@ -42,7 +42,7 @@ const LogsLab=(()=>{
     if(!f||!last){box.innerHTML='';return}
     const c=logCompare(last.result.current.abilities,f),p=last.request;
     const matched=filled&&filled.key===report.code+'/'+f.id&&p.seconds===filled.values.seconds;
-    const past=(history()[f.encounter]||[]).slice(-8).reverse();
+    const past=logHistoryGet(history(),f.encounter).slice(-8).reverse();
     const cell=x=>`<span class="${Math.abs(x)>=5?'warn':''}">${x>0?'+':''}${num(x,1)}</span>`;
     box.innerHTML=`<section class="card lab-sheet"><div class="titleline"><h2>${svg('stats')} Simulated against logged</h2>${local?'<button class="link" type="button" id="log-save">Record in history</button>':''}</div>
       <p class="hint">${logEsc(last.labels[0])} · ${logEsc(f.encounter)} · ${matched?'Parse Lab was filled from this fight.':local?'Fill Parse Lab from this fight and run again to calibrate.':'Saved runs use 150 seconds and default settings. Run locally to calibrate.'}</p>

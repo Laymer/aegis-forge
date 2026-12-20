@@ -107,14 +107,17 @@ final class LogsMapper {
                     round(total), round(total / seconds)));
         }
 
-        var avoidance = new Avoidance(0, 0, 0, 0, 0);
+        // Sums every melee entry, in case the table splits melee by attacker.
+        int swings = 0, miss = 0, dodge = 0, parry = 0, block = 0;
         for (JsonNode e : entries(tables.path("taken"))) {
             if (!melee(e)) continue;
-            int misses = e.path("missCount").asInt();
-            avoidance = new Avoidance(e.path("hitCount").asInt() + misses, count(e.path("missdetails"), "Miss"),
-                    count(e.path("missdetails"), "Dodge"), count(e.path("missdetails"), "Parry"),
-                    count(e.path("hitdetails"), "Block", "Blocked"));
+            swings += e.path("hitCount").asInt() + e.path("missCount").asInt();
+            miss += count(e.path("missdetails"), "Miss");
+            dodge += count(e.path("missdetails"), "Dodge");
+            parry += count(e.path("missdetails"), "Parry");
+            block += count(e.path("hitdetails"), "Block", "Blocked");
         }
+        var avoidance = new Avoidance(swings, miss, dodge, parry, block);
 
         double rage = 0, fromMelee = 0;
         for (JsonNode e : entries(tables.path("rage"), "gains")) {

@@ -80,7 +80,7 @@ Parse Lab can read one Protection Warrior kill from a public Warcraft Logs repor
    Invoke-RestMethod "http://127.0.0.1:8080/api/v1/logs/$code"
    ```
 
-2. In **Parse Lab**, paste the report code or link under **Import a logged fight** and select **Import report**. The API sends only the code, fight IDs and actor IDs to Warcraft Logs. It lists up to 12 kills with a Protection Warrior.
+2. In **Parse Lab**, paste the report code or link under **Import a logged fight** and select **Import report**. The API sends only the code, fight IDs and actor IDs to Warcraft Logs. It lists up to 12 pulls, one per kill and Protection Warrior. An import stops starting new queries after 30 seconds and says when pulls were left out.
 3. Select **Fill Parse Lab**. It sets the boss, fight length, melee uptime, incoming rage per second and your logged DPS. Values outside the form limits are clamped, and a note says so. Uptime is estimated from swings and weapon speed. Then run the simulation.
 4. **Simulated against logged** compares each modelled ability's DPS with the log. **Record in history** keeps the error per boss in this browser.
 

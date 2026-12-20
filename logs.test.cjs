@@ -59,6 +59,16 @@ assert.equal(h.Chillhowl.length,LOG_HISTORY_CAP);
 assert.equal(h.Chillhowl[0].ts,11);
 assert.deepEqual(logHistoryClean({x:[{ts:'bad'}],y:'no'}),{x:[]});
 assert.deepEqual(logHistoryClean([1]),{});
+assert.deepEqual(logHistoryClean({x:[{ts:9e15,model:'shield-1',error:1}]}),{x:[]});
+for(const boss of ['__proto__','constructor','toString']){
+  assert.deepEqual(logHistoryGet({},boss),[]);
+  const p=logHistoryAdd({},boss,{ts:1,model:'shield-1',error:1});
+  assert.equal(Object.getPrototypeOf(p),Object.prototype);
+  assert.equal(logHistoryGet(p,boss).length,1);
+  assert.equal(logHistoryGet(JSON.parse(JSON.stringify(p)),boss).length,1);
+}
+const nulls=JSON.parse(synthetic);nulls.fights[0].abilities.push(null);
+assert.throws(()=>logParse(JSON.stringify(nulls)),/aegis-logs-1/);
 
 const g=logGear(f);
 assert.equal(g.complete,false);

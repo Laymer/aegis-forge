@@ -17,6 +17,8 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -32,6 +34,11 @@ public final class WarcraftLogs {
     private static final Pattern HOST = Pattern.compile("([a-z0-9-]+\\.)*warcraftlogs\\.com");
     /** Bounds the GraphQL calls one import can make. */
     static final int MAX_PULLS = 12;
+    /**
+     * No new fight query starts after this. With the 15 s read timeout one import ends within
+     * about 50 s, inside the 60 s NGINX proxy_read_timeout.
+     */
+    static final Duration BUDGET = Duration.ofSeconds(30);
 
     /** Kills only, with the Player actors and per-fight roles that identify Protection Warriors. */
     static final String REPORT_QUERY = """
@@ -73,17 +80,24 @@ public final class WarcraftLogs {
 
     private final String host;
     private final Transport transport;
+    private final Duration budget;
 
     @Autowired
     WarcraftLogs(@Value("${WCL_CLIENT_ID:}") String id, @Value("${WCL_CLIENT_SECRET:}") String secret,
             @Value("${WCL_HOST:www.warcraftlogs.com}") String host) {
         this.host = HOST.matcher(host).matches() ? host : "www.warcraftlogs.com";
         this.transport = id.isBlank() || secret.isBlank() ? null : new Http(this.host, id, secret);
+        this.budget = BUDGET;
     }
 
     WarcraftLogs(String host, Transport transport) {
+        this(host, transport, BUDGET);
+    }
+
+    WarcraftLogs(String host, Transport transport, Duration budget) {
         this.host = host;
         this.transport = transport;
+        this.budget = budget;
     }
 
     String host() {
@@ -101,16 +115,18 @@ public final class WarcraftLogs {
         if (transport == null) {
             throw new Failure(503, "Warcraft Logs import is off. Add WCL_CLIENT_ID and WCL_CLIENT_SECRET to .env and restart, or paste an import instead.");
         }
+        long deadline = System.nanoTime() + budget.toNanos();
         JsonNode report = data(transport.post(REPORT_QUERY, Map.of("code", code)));
         var pulls = LogsMapper.pulls(report);
         var fights = new ArrayList<LogsMapper.LogFight>();
         for (var pull : pulls.subList(0, Math.min(pulls.size(), MAX_PULLS))) {
+            if (!fights.isEmpty() && System.nanoTime() - deadline > 0) break;
             JsonNode tables = data(transport.post(FIGHT_QUERY,
                     Map.of("code", code, "fights", List.of(pull.fight()), "actor", pull.actor())));
             fights.add(LogsMapper.fight(report, pull, tables));
         }
         return new LogsMapper.LogReport(LogsMapper.FORMAT, code, LogsMapper.text(report.path("title")), host,
-                List.copyOf(fights), pulls.size() > MAX_PULLS);
+                List.copyOf(fights), pulls.size() > fights.size());
     }
 
     private static JsonNode data(JsonNode body) {
@@ -138,7 +154,7 @@ public final class WarcraftLogs {
         Http(String host, String id, String secret) {
             var factory = new SimpleClientHttpRequestFactory();
             factory.setConnectTimeout(Duration.ofSeconds(5));
-            factory.setReadTimeout(Duration.ofSeconds(20));
+            factory.setReadTimeout(Duration.ofSeconds(15));
             rest = RestClient.builder().requestFactory(factory).build();
             token = URI.create("https://" + host + "/oauth/token");
             api = URI.create("https://" + host + "/api/v2/client");
@@ -155,9 +171,13 @@ public final class WarcraftLogs {
                 if (bearer.isBlank()) throw new Failure(502, "Warcraft Logs returned no access token.");
                 expires = Instant.now().plusSeconds(Math.max(60, body.path("expires_in").asLong(3600) - 60));
                 return bearer;
-            } catch (RestClientException error) {
+            } catch (RestClientException | JacksonException error) {
                 throw new Failure(502, "Warcraft Logs refused the API keys or is unreachable.");
             }
+        }
+
+        private synchronized void forget() {
+            bearer = null;
         }
 
         @Override
@@ -168,7 +188,11 @@ public final class WarcraftLogs {
                         .body(json.writeValueAsString(Map.of("query", query, "variables", variables)))
                         .retrieve().body(String.class);
                 return json.readTree(body == null ? "{}" : body);
-            } catch (RestClientException error) {
+            } catch (RestClientResponseException error) {
+                // A revoked or expired token gets a fresh one on the next import.
+                if (error.getStatusCode().value() == 401) forget();
+                throw new Failure(502, "Warcraft Logs is unreachable or rate limited. Try again later.");
+            } catch (RestClientException | JacksonException error) {
                 throw new Failure(502, "Warcraft Logs is unreachable or rate limited. Try again later.");
             }
         }

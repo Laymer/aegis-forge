@@ -33,7 +33,7 @@ All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
 **Data source:** parsed raid logs on Warcraft Logs and Archon.
 
-**Status, 20 December 2026:** the first slice is built on branch `roadmap/3-warcraft-logs`. Rankings cohorts are deferred.
+**Status, 20 December 2026:** the first slice is built. Rankings cohorts are deferred.
 
 ### Spike findings (20 December 2026)
 
@@ -45,11 +45,11 @@ No API key was available, so nothing below was tested against the live API.
 - **Schema.** The [SDK type docs](https://rpglogs.github.io/RPGLogsApiSdk/) confirm `Report.fights(killType, fightIDs, …)`, `ReportFight` (`encounterID`, `startTime`, `endTime`, `kill`, `size`, `difficulty`, `friendlyPlayers`), `masterData.actors(type, subType)`, `playerDetails(killType, fightIDs, includeCombatantInfo, …)` and `table(dataType, fightIDs, sourceID, abilityID, …)` with `TableDataType` values `DamageDone`, `Casts`, `DamageTaken`, `Resources` and `Summary`.
 - **Unverified shapes.** `table`, `playerDetails` and `rankings` return untyped `JSON`. The mapper assumes the long-standing table layout (`data.entries[]` with `name`, `guid`, `total`, `hitCount`, `critHitCount`, `missCount`, `missdetails`, `hitdetails`; Resources `gains[]`; Summary `gear[]` with WoW inventory slots; `playerDetails.data.playerDetails.{tanks,dps,healers}` with `specs`). It also assumes resource type 1 is rage and that `sourceID` selects the player on a DamageTaken table. Every read is defensive, so a different shape yields zeros rather than errors. The test fixtures are synthetic and follow these assumptions.
 - **Report codes.** Codes are taken as exactly 16 letters and digits, as seen in report links. The docs read did not state this.
-- **Rate limits.** A community sheet mentions 3,600 points an hour for free clients. This is secondhand. One import makes at most 13 queries.
+- **Rate limits.** No source read stated the point budget for free clients. One import makes at most 13 queries.
 
 ### Built
 
-- `GET /api/v1/logs/{code}` (`WarcraftLogs.java`, `LogsMapper.java`, `LogsController.java`). It validates the code, reads `WCL_CLIENT_ID`, `WCL_CLIENT_SECRET` and `WCL_HOST` from the environment (Compose `env_file: .env`, `required: false`), and returns up to 12 Protection Warrior kills: encounter, duration, DPS, casts, hits, crits and damage per ability, incoming melee avoidance, rage gained and the 17 positional gear IDs. It answers 503 without keys, 400 for a bad code, 404 for a missing report and 502 for upstream failures. RestClient uses 5 s connect and 20 s read timeouts. The two GraphQL queries are documented constants.
+- `GET /api/v1/logs/{code}` (`WarcraftLogs.java`, `LogsMapper.java`, `LogsController.java`). It validates the code, reads `WCL_CLIENT_ID`, `WCL_CLIENT_SECRET` and `WCL_HOST` from the environment (Compose `env_file: .env`, `required: false`), and returns up to 12 Protection Warrior kills: encounter, duration, DPS, casts, hits, crits and damage per ability, incoming melee avoidance, rage gained and the 17 positional gear IDs. It answers 503 without keys, 400 for a bad code, 404 for a missing report, 403 for a private one, 502 for upstream failures and 429 while another import runs. RestClient uses 5 s connect and 15 s read timeouts, and no new fight query starts after 30 s, so an import fits the 60 s NGINX proxy timeout. A cut-short import is marked as such. The two GraphQL queries are documented constants.
 - The `aegis-logs-1` paste-in. Pages and the local app read the same shape from a textarea or file. **Export import** saves one.
 - Calibration in Parse Lab (`logs.js`, `calibrate.js`). It fills boss, fight length, uptime, incoming rage per second and logged DPS, clamping to the form limits with a note. It compares simulated and logged DPS for each modelled ability, and records the error per boss under `aegis-v1-parses`.
 - `logPeers(rows, match)` in `logs.js`. It filters normalized ranking rows by encounter, size, difficulty, partition, metric and bracket, and returns a DPS cohort for Parse Lab or the gear journal.
