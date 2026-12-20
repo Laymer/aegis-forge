@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas for tracking gear progress against the WoW Forever US PvP armory, public best-in-slot (BiS) lists and parsed raid logs. These are proposals. Nothing here is built yet. Agents should ask before starting one, and should treat each data-source note as unverified until it is checked.
+Ideas for tracking gear progress against the WoW Forever US PvP armory, public best-in-slot (BiS) lists and parsed raid logs. These are proposals. Idea 1 is partly built (see its status). Agents should ask before starting one, and should treat each data-source note as unverified until it is checked.
 
 All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
@@ -12,13 +12,31 @@ All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
 ## 1. Armory sync and gear journal
 
+**Status, 20 December 2026:** the first slice and the opt-in API are built on branch `roadmap/1-armory-journal`. Open `#journal`.
+
 **Data source:** the WoW Forever US PvP armory.
 
-- **Spike first.** Check whether Blizzard's Profile API equipment endpoint (`/profile/wow/character/{realm}/{name}/equipment`) serves Forever characters, and under which namespace. If it doesn't, read a pasted armory or addon export instead.
-- **Import.** An opt-in `GET /api/v1/armory/{realm}/{name}` maps the equipped item IDs onto the 17 positional slots. It flags any item missing from the catalogue, which the `add-catalog-item` runbook covers.
-- **Journal.** Save dated snapshots in localStorage under a new `aegis-v1-journal` key, with JSON export and import. The snapshots chart health, hit, expertise, Defense, simulated median DPS and gold spent over time, and mark new gear as owned in the shopping list.
-- **Peers.** Compare yourself with Protection Warriors you name, or with players taken from Warcraft Logs rankings (idea 3).
-- **First slice:** paste an export, save snapshots and chart them. No API key is needed.
+### Spike findings (20 December 2026, no API keys, unverified against the live API)
+
+- **Official documentation.** Blizzard's [Classic namespaces guide](https://community.developer.battle.net/documentation/world-of-warcraft-classic/guides/namespaces) renders with JavaScript and could not be read. No official Blizzard page found in this spike names a Forever namespace.
+- **Known Classic pattern.** A [Blizzard post from 8 June 2021](https://us.forums.blizzard.com/en/blizzard/t/wow-classic-era-realm-apis/16812) says Era realms use `classic1x-{region}` namespaces and progression realms keep `classic-{region}`. Profile calls use `profile-…-{region}` on the regional host, such as `https://us.api.blizzard.com`, with a token from `https://oauth.battle.net/token`.
+- **Forever namespace, community report only.** A [developer bug report from 27 November 2026](https://us.forums.blizzard.com/en/blizzard/t/wow-forever-item-levels-missing-from-profile-and-equipment/60854) shows `/profile/wow/character/jarnathan-jaws/equipment?namespace=profile-forever-us` and `static-forever-us`. It reports that item levels went missing after the 24 November maintenance and that `/data/wow/item/{id}` returns 404 for about half of equipped items. No Blizzard employee had replied by 4 December 2026. The planner needs only item IDs and slot types, not item levels.
+- **Realmless names.** A [Timesaver article from 30 November 2026](https://timesaver.gg/blog/wow-forever-armory) says Forever is realmless and that armory URLs use `firstname-surname` (`/en-us/forever/us/armory/character/firstname-surname`). It is a commercial blog. Treat it as weak evidence.
+- **Client credentials.** Classic developers have reported 403 errors on profile endpoints with client-credentials tokens, for example in [this thread from August 2025](https://us.forums.blizzard.com/en/blizzard/t/403-forbidden-on-wow-classic-profile-api-with-client-credent/55808). Whether Forever equipment works with client credentials is unverified.
+- **Not verified:** the Forever namespace, the US host for Forever, the path without a realm segment, the name format and client-credentials access. The API therefore reads `BLIZZARD_API_HOST`, `BLIZZARD_OAUTH_HOST` and `BLIZZARD_PROFILE_NAMESPACE` from the environment, so a wrong default needs no code change.
+
+### Built
+
+- **Paste-in import (Pages, no key).** `armory.js` reads Profile API equipment JSON, the API's own response, share links, addon item links (`item:12640:…`) and plain ID lists. Seventeen IDs in slot order map by position. Other lists fill slots by item type. Every result goes through `conflict()` and `valid()`. Slots with no import keep the current item. Items missing from the catalogue link to the `add-catalog-item` runbook.
+- **Opt-in `GET /api/v1/armory/{realm}/{name}`.** Realm `forever` drops the realm segment. It validates strictly, uses client credentials with keys from `.env`, returns the 17-slot mapping, the missing items and the ignored slots, and answers 503 without keys, 404 for an unknown character and 502 for Battle.net failures. JUnit tests use `MockRestServiceServer` and a synthetic fixture.
+- **Journal.** Dated snapshots under `aegis-v1-journal`, with JSON export and validated import. Six inline SVG charts show health, hit, expertise, Defense, median DPS and gold spent. Median DPS comes from a local run with the `example.json` settings, then from the matching `samples.js` preset at Anticipation 5, and is otherwise blank. New gear since the previous snapshot can be marked owned in the shopping list.
+- **Peers.** Import another Protection Warrior the same way, name them and compare slot by slot. Stats appear when all 17 of their items are in the catalogue.
+
+### Deferred
+
+- **Warcraft Logs rankings as peers** belong to idea 3. `Journal.peerSources` is the hook.
+- **Live verification** of the namespace, host and client-credentials access needs Battle.net keys.
+- **Gold spent** is a value you confirm when saving. It defaults to the previous total plus today's prices for the new purchases. It is not read from the game.
 
 ## 2. BiS gap and upgrade planner
 

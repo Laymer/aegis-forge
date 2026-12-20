@@ -24,7 +24,7 @@ const anchor=(url,label)=>`<a href="${url}" target="_blank" rel="noopener norefe
 const credit=()=>anchor('https://umbralmarket.com/forever','Data by Umbral Market');
 const stamp=()=>new Date(market.ts*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
 const asStats=a=>Object.entries(a.stats).map(([k,v])=>`${fmt(v,k)} ${STAT[k]}`).join(' · ')||'See item effect';
-const pages={equipment:['shield','Equipment'],parse:['stats','Parse Lab'],shopping:['bag','Shopping list'],guide:['book','Raid guide']};
+const pages={equipment:['shield','Equipment'],parse:['stats','Parse Lab'],shopping:['bag','Shopping list'],guide:['book','Raid guide'],journal:['save','Journal']};
 const read=k=>{try{return JSON.parse(localStorage.getItem('aegis-v1-'+k))}catch{return null}};
 const storeLocal=(k,x)=>{try{localStorage.setItem('aegis-v1-'+k,JSON.stringify(x))}catch{say('Storage unavailable. Changes last for this visit.')}};
 let state=read('build')||initial(),market=read('market')||SNAPSHOT;
@@ -273,8 +273,9 @@ function guide(){
 }
 function render(){
   drawHeader();
-  main.innerHTML=({equipment,shopping,guide,parse:ParseLab.view})[current()]();
+  main.innerHTML=({equipment,shopping,guide,parse:ParseLab.view,journal:Journal.view})[current()]();
   if(current()==='parse')ParseLab.bind();
+  if(current()==='journal')Journal.bind();
 }
 async function refresh(){
   if(refreshBusy)return;

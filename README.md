@@ -101,6 +101,31 @@ The API validates both 17-slot lists against `catalog.js` and derives their stat
 3. Open **Shopping list** to choose a Lionheart plan, override unit costs or mark existing inventory. A quote is required for every planned purchase. The planner lets you simulate over-budget upgrades and blocks list export if your priced purchases exceed the cap or need verification.
 4. Open **Raid guide** to apply five specific hit upgrades to the starter set or examine the most-worn gear. Select **Save set** to keep one additional set in this browser. Share links carry only item IDs and the Anticipation rank.
 
+## Gear journal
+
+[Open the journal](https://laymer.github.io/aegis-forge/#journal)
+
+- **Import.** Paste a Blizzard Profile API equipment JSON, a share link or item IDs from an addon export. Seventeen IDs in slot order map by position. Other lists fill slots by item type. The planner's slot and uniqueness rules apply. Slots without an import keep your current item. Items missing from the catalogue are listed with a link to the [add-catalog-item runbook](.claude/skills/add-catalog-item/SKILL.md).
+- **Snapshots.** Save the equipped set with a date, the gold spent so far and a note. The journal stays in this browser under `aegis-v1-journal`. **Export JSON** and **Import JSON** move it between browsers. Import checks every entry and replaces the journal.
+- **Charts.** Health, hit, expertise, Defense, median DPS and gold spent appear as six small charts. Locally, median DPS comes from a Parse Lab run with the [example.json](example.json) settings. On Pages it comes from the saved Java sample when the set matches a preset at Anticipation 5, and is otherwise blank.
+- **Owned gear.** The journal lists items that are new since the previous snapshot. **Mark owned** ticks their lines in the shopping list.
+- **Peers.** Import another Protection Warrior the same way and name them. The journal compares their items slot by slot, and their stats when every item is in the catalogue. Warcraft Logs rankings are not a peer source yet.
+
+### Optional armory sync
+
+The local API can read the armory itself. It needs your own [Battle.net API client](https://community.developer.battle.net/access/clients). The keys stay in `.env`, which Git ignores. The browser and the Pages site never receive them.
+
+```powershell
+Set-Content .env "BLIZZARD_CLIENT_ID=your-client-id`nBLIZZARD_CLIENT_SECRET=your-client-secret"
+docker compose up --build --wait
+Invoke-RestMethod http://127.0.0.1:8080/api/v1/armory/forever/firstname-surname
+```
+
+- Forever is realmless, so keep `forever` as the realm. Another realm slug adds a realm segment to the Battle.net path.
+- The defaults are `https://us.api.blizzard.com`, `https://oauth.battle.net` and the namespace `profile-forever-us`. Override them with `BLIZZARD_API_HOST`, `BLIZZARD_OAUTH_HOST` and `BLIZZARD_PROFILE_NAMESPACE` in `.env`.
+- Only a [community bug report from 27 November 2026](https://us.forums.blizzard.com/en/blizzard/t/wow-forever-item-levels-missing-from-profile-and-equipment/60854) shows the Forever namespace. Blizzard has not documented it, and it was not tested with live keys on 20 December 2026. See [ROADMAP.md](ROADMAP.md).
+- Without keys the endpoint returns HTTP 503 with instructions. Invalid names return 400, unknown characters 404 and Battle.net failures 502. The request sends only the realm, name, namespace and locale.
+
 ## Price and equipment assumptions
 
 - [Data by Umbral Market](https://umbralmarket.com/forever) · [API](https://umbralmarket.com/forever/developers). The bundled 20 December 2026 10:00 UTC US PvP Alliance snapshot contains the lowest unit buyout and quantity for applicable items. The provider identifies the PvP house. Check the in-game market before paying. Quantities include listings at higher prices.
@@ -126,7 +151,8 @@ Open `index.html` directly for static previews. Use Spring Boot or Compose for c
 - `catalog.js` contains equipment and snapshot data. Prices are integer copper.
 - `model.js` contains presets, ranking order, eligibility, stat and budget logic.
 - `app.js` and `style.css` render the responsive interface.
-- Run `node test.cjs` with Node.js 26.15.1 for equipment, legal-swap, pricing, cap, set and conflict regression tests. Snapshot price assertions should be updated alongside any new bundled snapshot.
+- `armory.js` parses armory and ID exports and validates the journal. `journal.js` and `journal.css` render the `#journal` view.
+- Run `node test.cjs` with Node.js 26.15.1 for equipment, legal-swap, pricing, cap, set, conflict, import and journal regression tests. Snapshot price assertions should be updated alongside any new bundled snapshot.
 
 ## Credits
 
