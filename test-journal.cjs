@@ -140,5 +140,23 @@ assert.equal(cmp.stats.hp,4769);
 const bisPeer=Armory.peer({...Armory.parse(PRESETS.bis.ids.join(' ')),name:'Placeholder Two'});
 assert.deepEqual(Armory.compare(PRESETS.fast.ids,bisPeer,0).stats,stats(PRESETS.bis.ids,0));
 assert.throws(()=>Armory.peer({name:' ',ids:PRESETS.bis.ids,missing:[]}));
-console.log('PASS armory import, journal and peer assertions.');
+
+// Cross-feature: gear from a logged fight (SYNTHETIC aegis-logs-1 fight) and parse links on snapshots.
+const logged={player:'Example Tank',gear:PRESETS.bis.ids.map((id,n)=>n===16?0:n===1?999999002:id)};
+r=Armory.fromLog(logged);
+assert.equal(r.source,'log');assert.equal(r.name,'Example Tank');
+assert.equal(r.ids[16],null);assert.equal(r.ids[0],PRESETS.bis.ids[0]);
+assert.deepEqual(r.missing,[{n:1,id:999999002,name:''}]);
+assert.throws(()=>Armory.fromLog({gear:[1,2,3]}));
+const link={code:'AbCdEfGh12345678',fight:7,boss:'Chillhowl',dps:301.25};
+assert.deepEqual(Armory.cleanLog(link),link);
+assert.deepEqual(Armory.cleanLog({...link,code:'',dps:'x'}),{...link,code:'',dps:null});
+for(const bad of [null,{...link,code:'short'},{...link,fight:-1},{...link,boss:''},{...link,code:'<img src=x onerror=1>xx'}])
+  assert.equal(Armory.cleanLog(bad),null);
+const s3=Armory.snapshot({date:'2026-12-20',ids:PRESETS.fast.ids,log:link});
+assert.deepEqual(s3.log,link);assert.equal(s1.log,null);
+assert.deepEqual(Armory.check({v:1,snapshots:[s3],peers:[]}).snapshots[0].log,link);
+assert.equal(Armory.check({v:1,snapshots:[{...s3,log:{code:'bad'}}],peers:[]}).snapshots[0].log,null);
+const {log:_,...old}=s1;assert.equal(Armory.check([old]).snapshots[0].log,null); // saves from before the link load
+console.log('PASS armory import, journal, peer and logged-gear assertions.');
 `,context);

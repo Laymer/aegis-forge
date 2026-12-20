@@ -74,7 +74,7 @@ Parse Lab can read one Protection Warrior kill from a public Warcraft Logs repor
 1. Create a client at [Warcraft Logs API clients](https://www.warcraftlogs.com/api/clients/). Put its ID and secret in a `.env` file at the project root. Git ignores this file. Compose passes it to the API only.
 
    ```powershell
-   Set-Content .env "WCL_CLIENT_ID=your-client-id`nWCL_CLIENT_SECRET=your-client-secret"
+   Add-Content .env "WCL_CLIENT_ID=your-client-id`nWCL_CLIENT_SECRET=your-client-secret"
    docker compose up --build --wait
    $code = Read-Host 'Report code (16 letters and digits)'
    Invoke-RestMethod "http://127.0.0.1:8080/api/v1/logs/$code"
@@ -128,14 +128,15 @@ The API validates both 17-slot lists against `catalog.js` and derives their stat
 - **Snapshots.** Save the equipped set with a date, the gold spent so far and a note. The journal stays in this browser under `aegis-v1-journal`. **Export JSON** and **Import JSON** move it between browsers. Import checks every entry and replaces the journal. If a saved entry stops matching the catalogue, the journal skips it, says so and keeps the original under `aegis-v1-journal-backup`.
 - **Charts.** Health, hit, expertise, Defense, median DPS and gold spent appear as six small charts. Locally, median DPS comes from a Parse Lab run with the [example.json](example.json) settings and your Anticipation rank. On Pages it comes from the saved Java sample when the set matches a preset at Anticipation 5, and is otherwise blank.
 - **Owned gear.** The journal lists items that are new since the previous snapshot. **Mark owned** ticks their lines in the shopping list.
-- **Peers.** Import another Protection Warrior the same way and name them. The journal compares their items slot by slot, and their stats when every item is in the catalogue. Warcraft Logs rankings are not a peer source yet.
+- **Peers.** Import another Protection Warrior the same way and name them. The journal compares their items slot by slot, and their stats when every item is in the catalogue. A Warcraft Logs fight imported in Parse Lab can also supply a peer: choose **Import logged gear** in the Peers card. Warcraft Logs rankings are not a peer source yet.
+- **Parses.** When Parse Lab history holds a recorded parse, the snapshot form can link one. The history table then shows its boss, logged DPS, report code and fight.
 
 ### Optional armory sync
 
-The local API can read the armory itself. It needs your own [Battle.net API client](https://community.developer.battle.net/access/clients). The keys stay in `.env`, which Git ignores. The browser and the Pages site never receive them.
+The local API can read the armory itself. It needs your own [Battle.net API client](https://community.developer.battle.net/access/clients). The keys stay in `.env`, which Git ignores. The browser and the Pages site never receive them. The same `.env` can also hold the Warcraft Logs keys, so the commands append instead of overwriting.
 
 ```powershell
-Set-Content .env "BLIZZARD_CLIENT_ID=your-client-id`nBLIZZARD_CLIENT_SECRET=your-client-secret"
+Add-Content .env "BLIZZARD_CLIENT_ID=your-client-id`nBLIZZARD_CLIENT_SECRET=your-client-secret"
 docker compose up --build --wait
 Invoke-RestMethod http://127.0.0.1:8080/api/v1/armory/forever/firstname-surname
 ```
@@ -194,7 +195,7 @@ Open `index.html` directly for static previews. Use Spring Boot or Compose for c
 - `app.js` and `style.css` render the responsive interface.
 - `armory.js` parses armory and ID exports and validates the journal. `journal.js` and `journal.css` render the `#journal` view.
 - `bis.js` holds the dated best-in-slot lists. `gap.js` computes the gap and upgrade ranking without the DOM. `upgrades.js` and `bis.css` render them.
-- Run `node test.cjs` with Node.js 26.15.1 for equipment, legal-swap, pricing, cap, set, conflict, import and journal regression tests. It also runs `test-journal.cjs` and `test-bis.cjs` (BiS lists, gap view and upgrade ranking) with synthetic fixtures. Snapshot price assertions should be updated alongside any new bundled snapshot.
+- Run `node test.cjs` with Node.js 26.15.1 for equipment, legal-swap, pricing, cap, set, conflict, import and journal regression tests. It also runs `test-journal.cjs` (import, journal and peers), `test-bis.cjs` (BiS lists, gap view and upgrade ranking) and `logs.test.cjs` (Warcraft Logs import and calibration) with synthetic fixtures. Snapshot price assertions should be updated alongside any new bundled snapshot.
 
 ## Credits
 

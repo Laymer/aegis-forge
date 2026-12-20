@@ -120,5 +120,6 @@ const LogsLab=(()=>{
 
   // parse.js announces every displayed result, including the saved Pages samples.
   document.addEventListener('parse:result',e=>{last=e.detail;compare()});
-  return {bind};
+  // The journal reads the loaded report (validated by logClean) to offer its fights as peers.
+  return {bind,current:()=>report};
 })();

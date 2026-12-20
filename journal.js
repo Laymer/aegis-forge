@@ -7,8 +7,16 @@ const Journal=(()=>{
   const runbook='https://github.com/Laymer/aegis-forge/blob/main/'+Armory.RUNBOOK;
   const esc=Armory.esc;
   let journal=null,pending=null,peerAt=0,busy=false,note='';
-  // Roadmap idea 3 (Warcraft Logs rankings) can register a peer source here: {label, load:async()=>result}.
+  // Peer sources: {label, list:()=>[{text, result:()=>Armory result}]}. The Warcraft Logs import
+  // (calibrate.js) registers one when it is loaded. Rankings rows (logPeers) are deferred, see ROADMAP.md.
   const peerSources=[];
+  if(typeof LogsLab==='object')peerSources.push({label:'Logged fights imported in Parse Lab',
+    list:()=>(LogsLab.current()?.fights||[]).map(f=>({text:`${f.encounter} · ${f.player||'Unnamed'} · ${num(f.dps,1)} DPS`,result:()=>Armory.fromLog(f)}))});
+  // Parses recorded in Parse Lab history (aegis-v1-parses), newest first, for linking to a snapshot.
+  const parses=()=>typeof logHistoryClean!=='function'?[]:Object.entries(logHistoryClean(read('parses')))
+    .flatMap(([boss,list])=>list.map(e=>({ts:e.ts,log:Armory.cleanLog({code:e.code,fight:e.fight,boss,dps:e.loggedDps})})))
+    .filter(x=>x.log).sort((a,b)=>b.ts-a.ts).slice(0,20);
+  const parseText=l=>`${esc(l.boss)}${l.dps==null?'':' · '+num(l.dps,1)+' DPS'}${l.code?' · '+l.code+'#'+l.fight:''}`;
   function load(){
     if(journal)return journal;
     const raw=read('journal'),{journal:j,skipped}=Armory.salvage(raw??Armory.empty());
@@ -51,7 +59,7 @@ const Journal=(()=>{
     const {result:r,merged:m}=pending;
     const mapped=r.ids.filter(id=>id!==null).length;
     return `<div class="jr-report">
-      <p><b>${r.name?esc(r.name)+' · ':''}${mapped} of 17 slots mapped</b> from ${{armory:'armory JSON',api:'the armory API',positional:'17 positional IDs',list:'an item list'}[r.source]}.
+      <p><b>${r.name?esc(r.name)+' · ':''}${mapped} of 17 slots mapped</b> from ${{armory:'armory JSON',api:'the armory API',positional:'17 positional IDs',list:'an item list',log:'a logged fight'}[r.source]}.
         ${r.ignored.length?`Ignored: ${r.ignored.map(esc).join(', ')}.`:''}</p>
       ${r.missing.length?`<div class="warn"><b>Missing from the catalogue</b><ul>${r.missing.map(x=>`<li>${x.n==null?'Unknown slot':SLOTS[x.n]} · item ${x.id}${x.name?' · '+esc(x.name):''} · <a href="https://www.wowhead.com/forever/item=${x.id}" target="_blank" rel="noopener noreferrer">Tooltip</a></li>`).join('')}</ul>
         <p class="tiny">Add an item with the ${anchor(runbook,'add-catalog-item runbook')}. Take stats from the tooltip, never estimate them.</p></div>`:''}
@@ -70,9 +78,9 @@ const Journal=(()=>{
     const s=journal.snapshots;
     if(!s.length)return '<p>No snapshots yet. Save your equipped set to start the journal.</p>';
     const prev=s.at(-2)||null,latest=last(),fresh=Armory.newGear(prev?.ids,latest.ids),lines=prev?Armory.newLines(prev.ids,latest.ids):[];
-    return `<div class="rankwrap"><table class="jr-table"><thead><tr><th>Date</th><th>Health</th><th>Hit</th><th>Expertise</th><th>Defense</th><th>Median DPS</th><th>Gold spent</th><th>Note</th><th><span class="sr">Remove</span></th></tr></thead><tbody>
+    return `<div class="rankwrap"><table class="jr-table"><thead><tr><th>Date</th><th>Health</th><th>Hit</th><th>Expertise</th><th>Defense</th><th>Median DPS</th><th>Gold spent</th><th>Parse</th><th>Note</th><th><span class="sr">Remove</span></th></tr></thead><tbody>
       ${s.map((x,i)=>`<tr><td>${x.date}</td><td>${num(x.hp,0)}</td><td>${num(x.hit)}%</td><td>${num(x.exp)}%</td><td>${x.def}</td>
-        <td>${x.median==null?'—':num(x.median,1)+` <em>${x.medianSource}</em>`}</td><td>${gold(x.spent,0)}</td><td>${esc(x.note)}</td>
+        <td>${x.median==null?'—':num(x.median,1)+` <em>${x.medianSource}</em>`}</td><td>${gold(x.spent,0)}</td><td>${x.log?parseText(x.log):'—'}</td><td>${esc(x.note)}</td>
         <td><button class="link" data-j="del" data-i="${i}" aria-label="Remove snapshot ${x.date}">${svg('close',14)}</button></td></tr>`).join('')}
     </tbody></table></div>
     ${prev?`<h3 class="gap">New since ${prev.date}</h3>${fresh.length?`<p>${fresh.map(g=>chip(g.id)).join(' ')}</p>
@@ -81,7 +89,10 @@ const Journal=(()=>{
   }
   function peers(){
     const p=journal.peers;
-    const hook=`<p class="tiny">Warcraft Logs rankings as a peer source are deferred to roadmap idea 3.${peerSources.length?' Sources: '+peerSources.map(s=>esc(s.label)).join(', ')+'.':''}</p>`;
+    const picks=peerSources.flatMap(s=>s.list().map(x=>({...x,source:s.label})));
+    const hook=(picks.length?`<div class="filter jr-actions"><label class="jr-inline">Logged gear <select id="jr-src">${picks.map((x,i)=>`<option value="${i}">${esc(x.source)} · ${esc(x.text)}</option>`).join('')}</select></label>
+      <button class="btn" data-j="src">Import logged gear</button></div>`:peerSources.length?'<p class="tiny">Import a Warcraft Logs report in Parse Lab to use its logged gear here.</p>':'')+
+      '<p class="tiny">Warcraft Logs rankings as a peer source are not built yet.</p>';
     if(!p.length)return `<p>Import a Protection Warrior above, the same way as your own gear, then choose <b>Add as peer</b>.</p>${hook}`;
     peerAt=Math.min(peerAt,p.length-1);
     const c=Armory.compare(state.ids,p[peerAt],state.anticipation),mine=stats(state.ids,state.anticipation);
@@ -114,6 +125,7 @@ const Journal=(()=>{
       <form id="jr-snap" class="jr-api"><label>Date <input type="date" name="date" required value="${Armory.today()}"></label>
        <label>Gold spent <input type="number" name="spent" min="0" max="1000000" step="0.0001" required value="${spent/10000}"></label>
        <label>Note <input name="note" maxlength="80" placeholder="Optional"></label>
+       ${parses().length?`<label>Parse <select name="log"><option value="">None</option>${parses().map((x,i)=>`<option value="${i}">${parseText(x.log)}</option>`).join('')}</select></label>`:''}
        <button class="btn gold" type="submit" ${busy?'disabled':''}>Save equipped set</button></form>
       <p class="tiny">Gold spent defaults to the previous total plus today’s prices for new purchases. ${local?'Median DPS comes from a local run with the example.json settings and your Anticipation rank.':'Median DPS comes from the saved Java sample when the set matches a preset at Anticipation 5.'} ${credit()}</p>
       <div class="filter"><button class="link" data-j="export" ${journal.snapshots.length||journal.peers.length?'':'disabled'}>Export JSON</button>
@@ -155,6 +167,10 @@ const Journal=(()=>{
         store();pending=null;render();say(p.name+' added as a peer.');
       }catch(e){say2(e.message,true)}
     },
+    src(){
+      const picks=peerSources.flatMap(s=>s.list()),x=picks[Number($('#jr-src')?.value)];
+      if(x)try{accept(x.result())}catch(e){say2(e.message,true)}
+    },
     unpeer(){journal.peers.splice(peerAt,1);peerAt=0;store();render()},
     del(i){journal.snapshots.splice(i,1);store();render()},
     owned(){
@@ -185,11 +201,12 @@ const Journal=(()=>{
     $('#jr-snap').onsubmit=async e=>{
       e.preventDefault();
       const f=e.target.elements,spent=Math.round(Number(f.spent.value)*10000),ids=state.ids.slice();
+      const log=f.log&&f.log.value!==''?parses()[Number(f.log.value)]?.log??null:null;
       if(!e.target.reportValidity())return;
       busy=true;say2(local?'Running the local simulation…':'');
       try{
         const m=await median(ids);
-        const snap=Armory.snapshot({date:f.date.value,ids,anticipation:state.anticipation,spent,note:f.note.value,median:m,medianSource:m===null?null:'api'});
+        const snap=Armory.snapshot({date:f.date.value,ids,anticipation:state.anticipation,spent,note:f.note.value,log,median:m,medianSource:m===null?null:'api'});
         journal.snapshots=Armory.sorted([...journal.snapshots,snap]).slice(-500);store();note='';say('Snapshot saved for '+snap.date+'.');
       }catch(err){note='!'+err.message}
       finally{busy=false;render()}

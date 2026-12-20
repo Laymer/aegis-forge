@@ -59,6 +59,19 @@ const Armory=(()=>{
     }
     return {source:positional?'positional':'list',name:'',ids,missing,issues,ignored:[]};
   }
+  // One fight from a Warcraft Logs import (logs.js, aegis-logs-1): 17 positional IDs, 0 for an empty slot.
+  function fromLog(f){
+    if(!f||!Array.isArray(f.gear)||f.gear.length!==SLOTS.length||!f.gear.every(id=>Number.isSafeInteger(id)&&id>=0&&id<1e9))
+      throw Error('This logged fight has no 17-slot gear list.');
+    return {...fromList(f.gear.join(' ')),source:'log',name:cleanName(f.player)};
+  }
+  // A journal snapshot may point at one imported parse: {code, fight, boss, dps}. Anything else is null.
+  function cleanLog(x){
+    if(!x||typeof x!=='object'||typeof x.code!=='string'||!/^([A-Za-z0-9]{16})?$/.test(x.code))return null;
+    if(!Number.isSafeInteger(x.fight)||x.fight<0||x.fight>1e6||typeof x.boss!=='string'||!x.boss)return null;
+    const dps=typeof x.dps==='number'&&Number.isFinite(x.dps)&&x.dps>=0&&x.dps<=100000?x.dps:null;
+    return {code:x.code,fight:x.fight,boss:x.boss.slice(0,80),dps};
+  }
   function parse(text){
     text=String(text??'').trim();
     if(!text)throw Error('Paste armory JSON or a list of item IDs first.');
@@ -86,7 +99,7 @@ const Armory=(()=>{
     const p=activePreset(ids);
     return p&&anticipation===5&&typeof PARSE_SAMPLES!=='undefined'?PARSE_SAMPLES[p]?.current?.median??null:null;
   }
-  function snapshot({date=today(),ids,anticipation=5,spent=0,median=null,medianSource=null,note=''}){
+  function snapshot({date=today(),ids,anticipation=5,spent=0,median=null,medianSource=null,note='',log=null}){
     if(!isDate(date))throw Error('Use a date in the form 2026-12-20.');
     if(!valid(ids))throw Error('The snapshot needs a legal 17-slot loadout.');
     if(!Number.isInteger(anticipation)||anticipation<0||anticipation>5)throw Error('Anticipation must be 0–5.');
@@ -95,7 +108,7 @@ const Armory=(()=>{
     if(median!==null&&!fin(median,0,100000))throw Error('Median DPS must be 0–100,000.');
     const v=stats(ids,anticipation);
     return {date,ids:ids.slice(),anticipation,spent,median,medianSource:median===null?null:medianSource,
-      hp:v.hp,hit:v.hit,exp:v.exp,def:v.def,note:String(note).slice(0,80)};
+      hp:v.hp,hit:v.hit,exp:v.exp,def:v.def,note:String(note).slice(0,80),log:cleanLog(log)};
   }
   function checkSnapshot(s,i){
     const where=`Snapshot ${i+1}: `;
@@ -109,7 +122,7 @@ const Armory=(()=>{
       if(!fin(s[k],lo,hi))throw Error(where+`invalid ${k}.`);
     return {date:s.date,ids:s.ids.slice(),anticipation:s.anticipation,spent:s.spent,median:s.median,
       medianSource:s.median===null?null:['api','sample','manual'].includes(s.medianSource)?s.medianSource:'manual',
-      hp:s.hp,hit:s.hit,exp:s.exp,def:s.def,note:typeof s.note==='string'?s.note.slice(0,80):''};
+      hp:s.hp,hit:s.hit,exp:s.exp,def:s.def,note:typeof s.note==='string'?s.note.slice(0,80):'',log:cleanLog(s.log)};
   }
   // Peers may wear items this catalogue lacks: unknown positions stay null and are listed.
   function peer(result,date=today()){
@@ -165,6 +178,6 @@ const Armory=(()=>{
     const rows=SLOTS.map((s,n)=>({n,slot:s,mine:mine[n],theirs:p.ids[n],same:mine[n]===p.ids[n]}));
     return {rows,stats:valid(p.ids)?stats(p.ids,anticipation):null,shared:rows.filter(r=>r.same).length};
   }
-  return {RUNBOOK,TYPES,esc,parse,fromProfile,fromApi,fromList,merge,today,isDate,empty,sampleMedian,snapshot,
+  return {RUNBOOK,TYPES,esc,parse,fromProfile,fromApi,fromList,fromLog,cleanLog,merge,today,isDate,empty,sampleMedian,snapshot,
     check,salvage,peer,newGear,newLines,newCost,METRICS,series,compare,sorted};
 })();

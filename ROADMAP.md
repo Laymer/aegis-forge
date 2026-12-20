@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas for tracking gear progress against the WoW Forever US PvP armory, public best-in-slot (BiS) lists and parsed raid logs. An idea is a proposal unless its section has a status note saying what is built. Agents should ask before starting one, and should treat each data-source note as unverified until it is checked.
+Ideas for tracking gear progress against the WoW Forever US PvP armory, public best-in-slot (BiS) lists and parsed raid logs. On 20 December 2026 the first slice of all three ideas is built and merged. Each section's status, Built and Deferred notes say exactly what exists. The Deferred items are still proposals. Agents should ask before starting one, and should treat each data-source note as unverified until it is checked.
 
 All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
@@ -31,10 +31,11 @@ All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 - **Opt-in `GET /api/v1/armory/{realm}/{name}`.** Realm `forever` drops the realm segment. It validates strictly, uses client credentials with keys from `.env`, returns the 17-slot mapping, the missing items and the ignored slots, and answers 503 without keys, 404 for an unknown character and 502 for Battle.net failures. JUnit tests use `MockRestServiceServer` and a synthetic fixture.
 - **Journal.** Dated snapshots under `aegis-v1-journal`, with JSON export and validated import. Six inline SVG charts show health, hit, expertise, Defense, median DPS and gold spent. Median DPS comes from a local run with the `example.json` settings and the chosen Anticipation rank, then from the matching `samples.js` preset at Anticipation 5, and is otherwise blank. New gear since the previous snapshot can be marked owned in the shopping list.
 - **Peers.** Import another Protection Warrior the same way, name them and compare slot by slot. Stats appear when all 17 of their items are in the catalogue.
+- **Links to idea 3.** A fight imported in Parse Lab offers its logged gear as a peer through `Journal.peerSources` and `Armory.fromLog`. A snapshot can name one parse recorded under `aegis-v1-parses` (report code, fight, boss and logged DPS), shown in the history table.
 
 ### Deferred
 
-- **Warcraft Logs rankings as peers** belong to idea 3. `Journal.peerSources` is the hook.
+- **Warcraft Logs rankings as peers** wait for the rankings cohorts in idea 3. Logged fights from Parse Lab are already a peer source.
 - **Live verification** of the namespace, host and client-credentials access needs Battle.net keys.
 - **Gold spent** is a value you confirm when saving. It defaults to the previous total plus today's prices for the new purchases. It is not read from the game.
 
@@ -83,7 +84,8 @@ No API key was available, so nothing below was tested against the live API.
 - `GET /api/v1/logs/{code}` (`WarcraftLogs.java`, `LogsMapper.java`, `LogsController.java`). It validates the code, reads `WCL_CLIENT_ID`, `WCL_CLIENT_SECRET` and `WCL_HOST` from the environment (Compose `env_file: .env`, `required: false`), and returns up to 12 Protection Warrior kills: encounter, duration, DPS, casts, hits, crits and damage per ability, incoming melee avoidance, rage gained and the 17 positional gear IDs. It answers 503 without keys, 400 for a bad code, 404 for a missing report, 403 for a private one, 502 for upstream failures and 429 while another import runs. RestClient uses 5 s connect and 15 s read timeouts, and no new fight query starts after 30 s, so an import fits the 60 s NGINX proxy timeout. A cut-short import is marked as such. The two GraphQL queries are documented constants.
 - The `aegis-logs-1` paste-in. Pages and the local app read the same shape from a textarea or file. **Export import** saves one.
 - Calibration in Parse Lab (`logs.js`, `calibrate.js`). It fills boss, fight length, uptime, incoming rage per second and logged DPS, clamping to the form limits with a note. It compares simulated and logged DPS for each modelled ability, and records the error per boss under `aegis-v1-parses`.
-- `logPeers(rows, match)` in `logs.js`. It filters normalized ranking rows by encounter, size, difficulty, partition, metric and bracket, and returns a DPS cohort for Parse Lab or the gear journal.
+- `logPeers(rows, match)` in `logs.js`. It filters normalized ranking rows by encounter, size, difficulty, partition, metric and bracket, and returns a DPS cohort for Parse Lab or the gear journal. Nothing calls it yet, because no rankings rows are fetched.
+- Gear journal links. The journal offers each loaded fight's logged gear as a peer, and a snapshot can name a parse from `aegis-v1-parses`.
 
 ### Deferred
 

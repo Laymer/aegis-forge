@@ -29,7 +29,7 @@ The same files deploy in two ways:
 - `app.js` renders template strings into `innerHTML` and dispatches events through `data-*` attributes and the `actions` table. It also handles localStorage, share links and price refresh.
 - `parse.js` is the `ParseLab` IIFE. It holds the boss benchmarks and form `fields`, POSTs to `/api/v1/simulate`, renders results and exports JSON.
 - `armory.js` is the DOM-free `Armory` namespace: armory and ID-list parsing, slot mapping, journal snapshots, validation and peer comparison. `test-journal.cjs` tests it and `test.cjs` runs that file.
-- `journal.js` is the `Journal` IIFE for `#journal`. It calls `/api/v1/armory/{realm}/{name}` and `/api/v1/simulate` only on localhost.
+- `journal.js` is the `Journal` IIFE for `#journal`. It calls `/api/v1/armory/{realm}/{name}` and `/api/v1/simulate` only on localhost. When `calibrate.js` is loaded it offers logged fights as peers (`LogsLab.current()`) and lets a snapshot link a parse from `aegis-v1-parses`.
 - `bis.js` holds the hand-entered best-in-slot lists (`BIS`), data only. `gap.js` holds the DOM-free gap and upgrade-ranking logic, tested by `test-bis.cjs` through `test.cjs`. `upgrades.js` is the `BisView` IIFE that renders them on `#equipment` and calls `POST /api/v1/upgrades` (`UpgradePlanner.java`).
 - `logs.js` (pure, DOM-free, tested by `logs.test.cjs`) and `calibrate.js` (the `LogsLab` UI) load after `parse.js` and before `app.js`. They import Warcraft Logs fights in the `aegis-logs-1` shape and store calibration history under `aegis-v1-parses`. `WarcraftLogs.java`, `LogsMapper.java` and `LogsController.java` serve the opt-in `GET /api/v1/logs/{code}`.
 - `samples.js` holds `PARSE_SAMPLES`, the raw API response for each preset. It is generated. Never edit it by hand.
@@ -99,11 +99,11 @@ These are the places where one edit silently requires another. Read the relevant
 9. **Shipping uses an allowlist.** Pages serves every file. Docker and the JAR ship only what `.dockerignore`, both `COPY` lines in the Dockerfile and the `pom.xml` resources all list. That is currently `index.html`, `*.js`, `*.css`, `*.woff`, `*.svg`, `*.webp` and `Cinzel-OFL.txt`. A new file type or folder needs all three.
 10. **Versions move together.** The Docker image tags, the `pom.xml` parent and `java.version`, the CI Node, Compose and action versions, and the README "Stack versions" table form one upgrade.
 11. **Compatibility.** Keep these working:
-    - the localStorage keys `aegis-v1-build`, `aegis-v1-market`, `aegis-v1-lastcheck` and `aegis-v1-journal` (journal version 1; `aegis-v1-journal-backup` keeps a stored journal whose entries no longer pass validation)
+    - the localStorage keys `aegis-v1-build`, `aegis-v1-market`, `aegis-v1-lastcheck`, `aegis-v1-journal` (journal version 1; `aegis-v1-journal-backup` keeps a stored journal whose entries no longer pass validation; a snapshot's optional `log` names an entry of `aegis-v1-parses`) and `aegis-v1-parses`
     - the state shape from `initial()`, so old saves still load (invalid saves reset to the default)
     - share links in the form `?gear=<17 IDs joined by ->&ant=<0-5>`
     - the five hash routes
-    - `/api/v1/health`, `/api/v1/simulate`, `/api/v1/armory/{realm}/{name}` and port 8080
+    - `/api/v1/health`, `/api/v1/simulate`, `/api/v1/armory/{realm}/{name}`, `/api/v1/upgrades`, `/api/v1/logs/{code}` and port 8080
 12. **The icon grid is fixed at 11 × 10 cells.** It is hard-coded in `icon()` in `app.js`, in the `.icon` background size in `style.css` and in the `sprite<110` check in `test.cjs`. Only cell 109 is unused. Growing `items.webp` means changing all three.
 
 ## Conventions
