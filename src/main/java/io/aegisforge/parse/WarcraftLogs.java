@@ -17,7 +17,6 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -142,8 +141,14 @@ public final class WarcraftLogs {
         return report;
     }
 
+    /** Largest GraphQL body read, in bytes. A longer one is abandoned while streaming. */
+    static final int MAX_BODY = 8_000_000;
+    /** Largest token body read, in bytes. */
+    static final int MAX_TOKEN_BODY = 65_536;
+    private static final String UNREACHABLE = "Warcraft Logs is unreachable or rate limited. Try again later.";
+
     /** RestClient transport with timeouts and a cached client-credentials token. */
-    private static final class Http implements Transport {
+    static final class Http implements Transport {
         private final RestClient rest;
         private final URI token, api;
         private final String basic;
@@ -152,21 +157,32 @@ public final class WarcraftLogs {
         private Instant expires = Instant.EPOCH;
 
         Http(String host, String id, String secret) {
-            var factory = new SimpleClientHttpRequestFactory();
-            factory.setConnectTimeout(Duration.ofSeconds(5));
-            factory.setReadTimeout(Duration.ofSeconds(15));
-            rest = RestClient.builder().requestFactory(factory).build();
+            this(host, id, secret, RestClient.builder().requestFactory(timeouts()));
+        }
+
+        Http(String host, String id, String secret, RestClient.Builder builder) {
+            rest = builder.build();
             token = URI.create("https://" + host + "/oauth/token");
             api = URI.create("https://" + host + "/api/v2/client");
             basic = "Basic " + Base64.getEncoder().encodeToString((id + ":" + secret).getBytes(StandardCharsets.UTF_8));
         }
 
+        private static SimpleClientHttpRequestFactory timeouts() {
+            var factory = new SimpleClientHttpRequestFactory();
+            factory.setConnectTimeout(Duration.ofSeconds(5));
+            factory.setReadTimeout(Duration.ofSeconds(15));
+            return factory;
+        }
+
         private synchronized String bearer() {
             if (bearer != null && Instant.now().isBefore(expires)) return bearer;
             try {
-                JsonNode body = json.readTree(rest.post().uri(token).header("Authorization", basic)
+                String text = rest.post().uri(token).header("Authorization", basic)
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .body("grant_type=client_credentials").retrieve().body(String.class));
+                        .body("grant_type=client_credentials")
+                        .exchange((req, res) -> res.getStatusCode().isError() ? null : BoundedBody.read(res, MAX_TOKEN_BODY));
+                if (text == null) throw new Failure(502, "Warcraft Logs refused the API keys or is unreachable.");
+                JsonNode body = json.readTree(text);
                 bearer = body.path("access_token").asString();
                 if (bearer.isBlank()) throw new Failure(502, "Warcraft Logs returned no access token.");
                 expires = Instant.now().plusSeconds(Math.max(60, body.path("expires_in").asLong(3600) - 60));
@@ -186,14 +202,18 @@ public final class WarcraftLogs {
                 String body = rest.post().uri(api).header("Authorization", "Bearer " + bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(json.writeValueAsString(Map.of("query", query, "variables", variables)))
-                        .retrieve().body(String.class);
-                return json.readTree(body == null ? "{}" : body);
-            } catch (RestClientResponseException error) {
-                // A revoked or expired token gets a fresh one on the next import.
-                if (error.getStatusCode().value() == 401) forget();
-                throw new Failure(502, "Warcraft Logs is unreachable or rate limited. Try again later.");
+                        .exchange((req, res) -> {
+                            if (res.getStatusCode().isError()) {
+                                // A revoked or expired token gets a fresh one on the next import.
+                                if (res.getStatusCode().value() == 401) forget();
+                                throw new Failure(502, UNREACHABLE);
+                            }
+                            return BoundedBody.read(res, MAX_BODY);
+                        });
+                if (body == null) throw new Failure(502, UNREACHABLE);
+                return json.readTree(body);
             } catch (RestClientException | JacksonException error) {
-                throw new Failure(502, "Warcraft Logs is unreachable or rate limited. Try again later.");
+                throw new Failure(502, UNREACHABLE);
             }
         }
     }

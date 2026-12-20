@@ -1,14 +1,25 @@
 package io.aegisforge.parse;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -137,5 +148,64 @@ class WarcraftLogsTest {
         var logs = new WarcraftLogs("www.warcraftlogs.com",
                 (q, v) -> JSON.readTree("{\"errors\":[{\"message\":\"You do not have permission to view this report.\"}]}"));
         assertEquals(403, assertThrows(WarcraftLogs.Failure.class, () -> logs.report(CODE)).status);
+    }
+
+    private static final String WCL_TOKEN = "{\"access_token\":\"synthetic-token\",\"expires_in\":3600}";
+
+    private static InputStreamResource endless() {
+        return new InputStreamResource(new InputStream() {
+            @Override public int read() { return 'x'; }
+            @Override public int read(byte[] b, int off, int len) {
+                Arrays.fill(b, off, off + len, (byte) 'x');
+                return len;
+            }
+        });
+    }
+
+    @Test void readsAGraphqlBodyThroughTheBoundedTransport() {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://wcl.test.invalid/oauth/token")).andRespond(withSuccess(WCL_TOKEN, MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://wcl.test.invalid/api/v2/client"))
+                .andRespond(withSuccess("{\"data\":{}}", MediaType.APPLICATION_JSON));
+        var http = new WarcraftLogs.Http("wcl.test.invalid", "id", "secret", builder);
+        assertTrue(http.post("query", Map.of()).path("data").isObject());
+        server.verify();
+    }
+
+    @Test void abandonsAnOversizedGraphqlBodyAs502() {
+        for (var body : List.of(endless(), new ByteArrayResource(new byte[WarcraftLogs.MAX_BODY + 1]))) {
+            var builder = RestClient.builder();
+            var server = MockRestServiceServer.bindTo(builder).build();
+            server.expect(requestTo("https://wcl.test.invalid/oauth/token")).andRespond(withSuccess(WCL_TOKEN, MediaType.APPLICATION_JSON));
+            server.expect(requestTo("https://wcl.test.invalid/api/v2/client"))
+                    .andRespond(withSuccess().contentType(MediaType.APPLICATION_JSON).body(body));
+            var http = new WarcraftLogs.Http("wcl.test.invalid", "id", "secret", builder);
+            var failure = assertThrows(WarcraftLogs.Failure.class, () -> http.post("query", Map.of()));
+            assertEquals(502, failure.status);
+            assertEquals("Warcraft Logs is unreachable or rate limited. Try again later.", failure.getMessage());
+            server.verify();
+        }
+    }
+
+    @Test void abandonsAnOversizedTokenBodyAs502() {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://wcl.test.invalid/oauth/token"))
+                .andRespond(withSuccess().contentType(MediaType.APPLICATION_JSON).body(endless()));
+        var http = new WarcraftLogs.Http("wcl.test.invalid", "id", "secret", builder);
+        var failure = assertThrows(WarcraftLogs.Failure.class, () -> http.post("query", Map.of()));
+        assertEquals(502, failure.status);
+        assertEquals("Warcraft Logs refused the API keys or is unreachable.", failure.getMessage());
+        server.verify();
+    }
+
+    @Test void aRejectedTokenAnswers502() {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://wcl.test.invalid/oauth/token")).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+        var http = new WarcraftLogs.Http("wcl.test.invalid", "id", "secret", builder);
+        assertEquals(502, assertThrows(WarcraftLogs.Failure.class, () -> http.post("query", Map.of())).status);
+        server.verify();
     }
 }
