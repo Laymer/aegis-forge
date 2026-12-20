@@ -119,6 +119,16 @@ public final class GearCatalog {
                 round(main.stats().get("speed")), main.id());
     }
 
+    /** True when the catalogue lists {@code id} for the 0-based planner position, as used by the armory import. */
+    public boolean fits(int position, int id) {
+        return position >= 0 && position < SLOTS.size() && slots.get(SLOTS.get(position)).containsKey(id);
+    }
+
+    /** True when any slot lists {@code id}. */
+    public boolean known(int id) {
+        return slots.values().stream().anyMatch(items -> items.containsKey(id));
+    }
+
     private static double round(double value) {
         return Math.round(value * 100) / 100d;
     }

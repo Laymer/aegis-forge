@@ -1,0 +1,351 @@
+{
+ "_synthetic": "SYNTHETIC test fixture. Follows the documented Profile API equipment shape. Not a real character or a recorded response.",
+ "_links": {
+  "self": {
+   "href": "https://us.api.blizzard.com/profile/wow/character/example-tank/equipment?namespace=profile-forever-us"
+  }
+ },
+ "character": {
+  "key": {
+   "href": "https://example.invalid"
+  },
+  "name": "Example Tank",
+  "id": 1,
+  "realm": {
+   "name": "Forever",
+   "id": 0,
+   "slug": "forever"
+  }
+ },
+ "equipped_items": [
+  {
+   "item": {
+    "id": 45
+   },
+   "slot": {
+    "type": "SHIRT",
+    "name": "Shirt"
+   },
+   "name": "Placeholder Shirt",
+   "quality": {
+    "type": "COMMON"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/12640?namespace=static-forever-us"
+    },
+    "id": 12640
+   },
+   "slot": {
+    "type": "HEAD",
+    "name": "Head"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 0",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/287024?namespace=static-forever-us"
+    },
+    "id": 287024
+   },
+   "slot": {
+    "type": "NECK",
+    "name": "Neck"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 1",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/273950?namespace=static-forever-us"
+    },
+    "id": 273950
+   },
+   "slot": {
+    "type": "SHOULDER",
+    "name": "Shoulder"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 2",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/999999001?namespace=static-forever-us"
+    },
+    "id": 999999001
+   },
+   "slot": {
+    "type": "BACK",
+    "name": "Back"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 3",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/13067?namespace=static-forever-us"
+    },
+    "id": 13067
+   },
+   "slot": {
+    "type": "CHEST",
+    "name": "Chest"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 4",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/16735?namespace=static-forever-us"
+    },
+    "id": 16735
+   },
+   "slot": {
+    "type": "WRIST",
+    "name": "Wrist"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 5",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/16737?namespace=static-forever-us"
+    },
+    "id": 16737
+   },
+   "slot": {
+    "type": "HANDS",
+    "name": "Hands"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 6",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/16736?namespace=static-forever-us"
+    },
+    "id": 16736
+   },
+   "slot": {
+    "type": "WAIST",
+    "name": "Waist"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 7",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/14554?namespace=static-forever-us"
+    },
+    "id": 14554
+   },
+   "slot": {
+    "type": "LEGS",
+    "name": "Legs"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 8",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/287033?namespace=static-forever-us"
+    },
+    "id": 287033
+   },
+   "slot": {
+    "type": "FEET",
+    "name": "Feet"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 9",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/2246?namespace=static-forever-us"
+    },
+    "id": 2246
+   },
+   "slot": {
+    "type": "FINGER_1",
+    "name": "Finger_1"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 10",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/284282?namespace=static-forever-us"
+    },
+    "id": 284282
+   },
+   "slot": {
+    "type": "FINGER_2",
+    "name": "Finger_2"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 11",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/2802?namespace=static-forever-us"
+    },
+    "id": 2802
+   },
+   "slot": {
+    "type": "TRINKET_1",
+    "name": "Trinket_1"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 12",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/833?namespace=static-forever-us"
+    },
+    "id": 833
+   },
+   "slot": {
+    "type": "TRINKET_2",
+    "name": "Trinket_2"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 13",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/279259?namespace=static-forever-us"
+    },
+    "id": 279259
+   },
+   "slot": {
+    "type": "MAIN_HAND",
+    "name": "Main_Hand"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 14",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/1169?namespace=static-forever-us"
+    },
+    "id": 1169
+   },
+   "slot": {
+    "type": "OFF_HAND",
+    "name": "Off_Hand"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 15",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "key": {
+     "href": "https://us.api.blizzard.com/data/wow/item/2100?namespace=static-forever-us"
+    },
+    "id": 2100
+   },
+   "slot": {
+    "type": "RANGED",
+    "name": "Ranged"
+   },
+   "quantity": 1,
+   "name": "Synthetic item 16",
+   "quality": {
+    "type": "RARE",
+    "name": "Rare"
+   }
+  },
+  {
+   "item": {
+    "id": 5976
+   },
+   "slot": {
+    "type": "TABARD",
+    "name": "Tabard"
+   },
+   "name": "Placeholder Tabard"
+  }
+ ]
+}
