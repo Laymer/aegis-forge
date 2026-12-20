@@ -1,0 +1,32 @@
+.journal{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.journal .jr-wide{grid-column:1/-1}
+.journal ul{margin:8px 0;padding-left:20px}
+.jr-api{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:16px 0 8px}
+.jr-api label,.jr-inline{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#d5deed}
+.jr-api input,.jr-inline input{border-radius:5px;border:1px solid #344256;background:#0a131e;padding:8px 7px;min-width:0;width:170px}
+.jr-api input[type=number]{width:130px}
+.jr-actions{flex-wrap:wrap;align-items:flex-end}
+.jr-actions input[type=file]{max-width:100%;min-width:0}
+.jr-report{border-top:1px solid var(--line);margin-top:14px;padding-top:6px}
+.jr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 14px;margin:14px 0}
+.jr-grid>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.jr-grid small{font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.jr-kept{opacity:.62}
+.jr-item{display:inline-flex;align-items:center;gap:8px;font-size:13px;min-width:0}
+.jr-table td,.jr-table th{padding:8px 6px;font-size:13px;text-align:left}
+.jr-table tr.jr-same td{opacity:.6}
+.jr-file{cursor:pointer}.jr-file input{position:absolute;opacity:0;width:1px;height:1px}
+.jr-file:focus-within{outline:2px solid #ffe4a8;outline-offset:3px}
+.jr-charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.jr-chart{margin:0;border:1px solid var(--line);border-radius:7px;background:#0b1521;padding:12px}
+.jr-charthead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.jr-charthead b{color:var(--bright);font-size:16px}
+.jr-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.jr-chart text{fill:var(--dim);font-size:10px}
+.jr-chart .grid{stroke:#283343;stroke-width:1}
+.jr-chart polyline{fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.jr-chart .dot{fill:var(--gold);stroke:#0b1521;stroke-width:2}
+.jr-chart .hit{fill:transparent;cursor:default}
+.jr-chart g:hover .dot{fill:var(--bright);r:5}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:1000px){.journal{grid-template-columns:1fr}}

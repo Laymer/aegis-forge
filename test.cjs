@@ -69,3 +69,6 @@ assert(cart().ok);
 assert.throws(()=>sliceMarket({region:'eu'}));
 console.log('PASS',Object.keys(DB).length,'items,',checked,'legal swaps and all budget, set, conflict and stat assertions.');
 `,context);
+require('./test-journal.cjs');
+require('./test-bis.cjs');
+require('./logs.test.cjs');

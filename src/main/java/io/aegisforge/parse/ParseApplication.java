@@ -49,6 +49,20 @@ class ParseController {
         }
     }
 
+    // Shares the two simulation slots with /simulate.
+    @PostMapping("/upgrades")
+    ResponseEntity<?> upgrades(@RequestBody UpgradePlanner.Request request) {
+        if (!slots.tryAcquire()) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of("error", "Two simulations are already running. Try again shortly."));
+        }
+        try {
+            return ResponseEntity.ok(UpgradePlanner.plan(request, catalog));
+        } finally {
+            slots.release();
+        }
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<?> invalid(IllegalArgumentException error) {
         return ResponseEntity.badRequest().body(Map.of("error", error.getMessage()));

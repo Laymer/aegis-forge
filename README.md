@@ -67,6 +67,25 @@ If you already have the source, only the last line is needed. The first build do
 - **Target reached** is the percentage of simulated fights meeting the selected DPS threshold. The eight bundled benchmarks are snapshots of [Archon's Normal Protection Warrior tables](https://www.archon.gg/wow-forever/tier-list/tank-rankings/10-player/normal/chillhowl) retrieved 20 December 2026 over 14 days across both factions. Follow each in-app link to check for changes. For Onyxia or a custom encounter, supply a target manually. Zero disables it.
 - **Local percentile** ranks logged DPS, or the selected set's simulated median, against your imported sample. Without a sample the reference is the comparison set's simulated trials. Each lower value counts as one and a tie counts as half. For example, 310 DPS against `200 220 235 250 255 290 310 325 365 390` earns `100 × (6 + 0.5) / 10 = 65`. Ten kills make a coarse, potentially biased sample. A single published P95 threshold cannot determine a percentile curve. The app never submits results to Warcraft Logs or assigns an official score.
 
+### Import a logged fight
+
+Parse Lab can read one Protection Warrior kill from a public Warcraft Logs report. The import is optional and off by default.
+
+1. Create a client at [Warcraft Logs API clients](https://www.warcraftlogs.com/api/clients/). Put its ID and secret in a `.env` file at the project root. Git ignores this file. Compose passes it to the API only.
+
+   ```powershell
+   Add-Content .env "WCL_CLIENT_ID=your-client-id`nWCL_CLIENT_SECRET=your-client-secret"
+   docker compose up --build --wait
+   $code = Read-Host 'Report code (16 letters and digits)'
+   Invoke-RestMethod "http://127.0.0.1:8080/api/v1/logs/$code"
+   ```
+
+2. In **Parse Lab**, paste the report code or link under **Import a logged fight** and select **Import report**. The API sends only the code, fight IDs and actor IDs to Warcraft Logs. It lists up to 12 pulls, one per kill and Protection Warrior. An import stops starting new queries after 30 seconds and says when pulls were left out.
+3. Select **Fill Parse Lab**. It sets the boss, fight length, melee uptime, incoming rage per second and your logged DPS. Values outside the form limits are clamped, and a note says so. Uptime is estimated from swings and weapon speed. Then run the simulation.
+4. **Simulated against logged** compares each modelled ability's DPS with the log. **Record in history** keeps the error per boss in this browser.
+
+Without keys, `GET /api/v1/logs/{code}` returns HTTP 503 with a readable message. Invalid codes return HTTP 400. On GitHub Pages, paste an `aegis-logs-1` JSON file saved with **Export import** instead. The import is read in the browser and never uploaded. The Warcraft Logs host for WoW Forever was not verified on 20 December 2026. Set `WCL_HOST` in `.env` if your reports live on another `warcraftlogs.com` host. See [ROADMAP.md](ROADMAP.md) for what is unverified.
+
 ### Reproduce a scenario
 
 ```powershell
@@ -101,6 +120,54 @@ The API validates both 17-slot lists against `catalog.js` and derives their stat
 3. Open **Shopping list** to choose a Lionheart plan, override unit costs or mark existing inventory. A quote is required for every planned purchase. The planner lets you simulate over-budget upgrades and blocks list export if your priced purchases exceed the cap or need verification.
 4. Open **Raid guide** to apply five specific hit upgrades to the starter set or examine the most-worn gear. Select **Save set** to keep one additional set in this browser. Share links carry only item IDs and the Anticipation rank.
 
+## Gear journal
+
+[Open the journal](https://laymer.github.io/aegis-forge/#journal)
+
+- **Import.** Paste a Blizzard Profile API equipment JSON, a share link or item IDs from an addon export. Seventeen IDs in slot order map by position. Other lists fill slots by item type. The planner's slot and uniqueness rules apply. Slots without an import keep your current item. Items missing from the catalogue are listed with a link to the [add-catalog-item runbook](.claude/skills/add-catalog-item/SKILL.md).
+- **Snapshots.** Save the equipped set with a date, the gold spent so far and a note. The journal stays in this browser under `aegis-v1-journal`. **Export JSON** and **Import JSON** move it between browsers. Import checks every entry and replaces the journal. If a saved entry stops matching the catalogue, the journal skips it, says so and keeps the original under `aegis-v1-journal-backup`.
+- **Charts.** Health, hit, expertise, Defense, median DPS and gold spent appear as six small charts. Locally, median DPS comes from a Parse Lab run with the [example.json](example.json) settings and your Anticipation rank. On Pages it comes from the saved Java sample when the set matches a preset at Anticipation 5, and is otherwise blank.
+- **Owned gear.** The journal lists items that are new since the previous snapshot. **Mark owned** ticks their lines in the shopping list.
+- **Peers.** Import another Protection Warrior the same way and name them. The journal compares their items slot by slot, and their stats when every item is in the catalogue. A Warcraft Logs fight imported in Parse Lab can also supply a peer: choose **Import logged gear** in the Peers card. Warcraft Logs rankings are not a peer source yet.
+- **Parses.** When Parse Lab history holds a recorded parse, the snapshot form can link one. The history table then shows its boss, logged DPS, report code and fight.
+
+### Optional armory sync
+
+The local API can read the armory itself. It needs your own [Battle.net API client](https://community.developer.battle.net/access/clients). The keys stay in `.env`, which Git ignores. The browser and the Pages site never receive them. The same `.env` can also hold the Warcraft Logs keys, so the commands append instead of overwriting.
+
+```powershell
+Add-Content .env "BLIZZARD_CLIENT_ID=your-client-id`nBLIZZARD_CLIENT_SECRET=your-client-secret"
+docker compose up --build --wait
+Invoke-RestMethod http://127.0.0.1:8080/api/v1/armory/forever/firstname-surname
+```
+
+- Forever is realmless, so keep `forever` as the realm. Another realm slug adds a realm segment to the Battle.net path.
+- The defaults are `https://us.api.blizzard.com`, `https://oauth.battle.net` and the namespace `profile-forever-us`. Override them with `BLIZZARD_API_HOST`, `BLIZZARD_OAUTH_HOST` and `BLIZZARD_PROFILE_NAMESPACE` in `.env`.
+- Only a [community bug report from 27 November 2026](https://us.forums.blizzard.com/en/blizzard/t/wow-forever-item-levels-missing-from-profile-and-equipment/60854) shows the Forever namespace. Blizzard has not documented it, and it was not tested with live keys on 20 December 2026. See [ROADMAP.md](ROADMAP.md).
+- Without keys the endpoint returns HTTP 503 with instructions. Invalid names return 400, unknown characters 404 and Battle.net failures 502. The request sends only the realm, name, namespace and locale.
+
+## BiS gap and upgrades
+
+Below the Top 5 table, **BiS gap** compares each equipped item with public best-in-slot lists and with their consensus. Consensus is the item most lists pick. Rings and trinkets compare as pairs. The compare dialog badges the items each list picks: IV for Icy Veins, WH for Wowhead and WFP for WoW Forever Progress.
+
+The lists in `bis.js` were entered by hand on 20 December 2026. Nothing is scraped or guessed.
+
+- [WoW Forever Progress](https://wowforeverprogress.com/en/bis/warrior-protection), "WFP Recommended" tab: all 17 slots are read. The page names items without IDs. Five match catalogue items by exact name. The other 12 are not in the catalogue yet, so the gap view shows their names only.
+- [Icy Veins](https://www.icy-veins.com/wow-forever/protection-warrior-tank-pve-gear-best-in-slot): the page refused automated reads (HTTP 403). No slot is entered.
+- [Wowhead](https://www.wowhead.com/forever/guide/classes/warrior/protection/bis-gear): the page loaded without its guide body. No slot is entered.
+
+**Next upgrades** needs the local API. It sends your 17 IDs and Anticipation rank to `POST /api/v1/upgrades`, with the Parse Lab defaults at 200 trials per swap. The API simulates every legal single-slot swap on the same seed and returns the change in median DPS, mean threat per second, health and passive boss crit. Your browser then applies its own prices, manual quotes and owned items. It ranks the five best auction or craft upgrades by gain per gold, and dungeon, quest, currency, PvP and reputation items by effort tier. Owned items count as free. Items without a quote are counted, never ranked. GitHub Pages shows the gap view only.
+
+```powershell
+$body = @{ ids = @(12640,287024,273950,287044,13067,16735,16737,16736,14554,287033,2246,284282,2802,833,279259,1169,2100)
+  anticipation = 5; seconds = 150; uptime = 95; bonusAp = 600; bonusCrit = 8; armor = 900
+  ragePerSecond = 12; queueAt = 45; reactionMs = 80; iterations = 200; seed = 6060 } | ConvertTo-Json
+$up = Invoke-RestMethod http://127.0.0.1:8080/api/v1/upgrades -Method Post -ContentType 'application/json' -Body $body
+$up.swaps | Sort-Object tps -Descending | Select-Object -First 5
+```
+
+The request takes the `/simulate` bounds for the shared fields, except trials, which run from 100 to 500 per swap. The API rejects unknown fields. It refuses requests above 12,000,000 trial-seconds, counted as distinct loadouts × trials × fight seconds, with HTTP 400. It shares the two simulation slots with `/simulate`, so a third concurrent request gets HTTP 429. Gains are `shield-1` model outputs at a reduced trial count. Small differences are noise.
+
 ## Price and equipment assumptions
 
 - [Data by Umbral Market](https://umbralmarket.com/forever) · [API](https://umbralmarket.com/forever/developers). The bundled 20 December 2026 10:00 UTC US PvP Alliance snapshot contains the lowest unit buyout and quantity for applicable items. The provider identifies the PvP house. Check the in-game market before paying. Quantities include listings at higher prices.
@@ -126,7 +193,9 @@ Open `index.html` directly for static previews. Use Spring Boot or Compose for c
 - `catalog.js` contains equipment and snapshot data. Prices are integer copper.
 - `model.js` contains presets, ranking order, eligibility, stat and budget logic.
 - `app.js` and `style.css` render the responsive interface.
-- Run `node test.cjs` with Node.js 26.15.1 for equipment, legal-swap, pricing, cap, set and conflict regression tests. Snapshot price assertions should be updated alongside any new bundled snapshot.
+- `armory.js` parses armory and ID exports and validates the journal. `journal.js` and `journal.css` render the `#journal` view.
+- `bis.js` holds the dated best-in-slot lists. `gap.js` computes the gap and upgrade ranking without the DOM. `upgrades.js` and `bis.css` render them.
+- Run `node test.cjs` with Node.js 26.15.1 for equipment, legal-swap, pricing, cap, set, conflict, import and journal regression tests. It also runs `test-journal.cjs` (import, journal and peers), `test-bis.cjs` (BiS lists, gap view and upgrade ranking) and `logs.test.cjs` (Warcraft Logs import and calibration) with synthetic fixtures. Snapshot price assertions should be updated alongside any new bundled snapshot.
 
 ## Credits
 

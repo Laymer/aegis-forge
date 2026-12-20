@@ -1,0 +1,29 @@
+{
+  "_comment": "SYNTHETIC fixture. Invented numbers for one 150-second pull. Table results are untyped JSON in the schema; this shape (entries, hitCount, critHitCount, missdetails, hitdetails, gains, gear) is an assumption to verify against a real response. Not a real player's data.",
+  "data": {"reportData": {"report": {
+    "damage": {"data": {"totalTime": 150000, "entries": [
+      {"name": "Shield Slam", "guid": 23925, "total": 15000, "hitCount": 20, "critHitCount": 4, "missCount": 4, "uses": 24},
+      {"name": "Revenge", "guid": 25288, "total": 12000, "hitCount": 18, "critHitCount": 3, "missCount": 2},
+      {"name": "Melee", "guid": 1, "total": 9000, "hitCount": 50, "critHitCount": 8, "missCount": 10},
+      {"name": "Thunder Clap", "guid": 11581, "total": 1500, "hitCount": 6, "critHitCount": 0, "missCount": 0}
+    ]}},
+    "casts": {"data": {"entries": [
+      {"name": "Shield Slam", "guid": 23925, "total": 25},
+      {"name": "Revenge", "guid": 25288, "total": 20}
+    ]}},
+    "taken": {"data": {"entries": [
+      {"name": "Melee", "guid": 1, "total": 60000, "hitCount": 60, "missCount": 15,
+       "missdetails": [{"type": "Dodge", "count": 6}, {"type": "Parry", "count": 5}, {"type": "Miss", "count": 4}],
+       "hitdetails": [{"type": "Hit", "count": 40}, {"type": "Block", "count": 20}]},
+      {"name": "Frost Breath", "guid": 99999, "total": 4000, "hitCount": 2, "missCount": 0}
+    ]}},
+    "rage": {"data": {"gains": [
+      {"name": "Melee", "guid": 1, "total": 600},
+      {"name": "Damage Taken", "guid": 2, "total": 1200}
+    ]}},
+    "summary": {"data": {"gear": [
+      {"id": 12640, "slot": 0}, {"id": 2246, "slot": 10}, {"id": 1169, "slot": 16}, {"id": 279259, "slot": 15},
+      {"id": 99, "slot": 3}, {"id": 5976, "slot": 18}
+    ]}}
+  }}}
+}
