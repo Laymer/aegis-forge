@@ -18,11 +18,14 @@ function consensus(n,lists=BIS){
   const sources=lists.filter(l=>bisPicks(l,n).length).length;
   return {sources,items:[...votes.values()].sort((a,b)=>b.votes-a.votes).slice(0,PAIRS[n]==null?1:2)};
 }
+// want drops a pick the other ring or trinket slot already wears: it cannot be equipped twice.
+// A slot whose picks are all worn by its partner matches.
 function gapRow(ids,n,lists=BIS){
-  const id=ids[n],status=picks=>!picks.length?'unknown':picks.some(p=>p.id===id)?'match':'gap';
-  const cells=lists.map(list=>{const picks=bisPicks(list,n);return {key:list.key,picks,status:status(picks)}});
+  const id=ids[n],other=PAIRS[n]==null?null:ids[PAIRS[n]],want=picks=>picks.filter(p=>p.id==null||p.id!==other);
+  const status=picks=>!picks.length?'unknown':picks.some(p=>p.id===id)||!want(picks).length?'match':'gap';
+  const cells=lists.map(list=>{const picks=bisPicks(list,n);return {key:list.key,picks,want:want(picks),status:status(picks)}});
   const c=consensus(n,lists);
-  return {n,id,cells,consensus:c.items,sources:c.sources,status:status(c.items)};
+  return {n,id,cells,consensus:c.items,want:want(c.items),sources:c.sources,status:status(c.items)};
 }
 function gap(ids,lists=BIS){
   const rows=SLOTS.map((_,n)=>gapRow(ids,n,lists));

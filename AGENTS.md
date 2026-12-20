@@ -148,7 +148,7 @@ These are plain Markdown steps any agent can follow. Claude Code also loads them
 
 ## Roadmap
 
-[ROADMAP.md](ROADMAP.md) lists proposed features. None of them is built yet, so ask before starting one.
+[ROADMAP.md](ROADMAP.md) lists proposed features. An idea is built only where its section has a status note. Ask before starting one that is not.
 
 ## Claude Code settings
 

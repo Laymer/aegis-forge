@@ -16,7 +16,7 @@ const BisView=(()=>{
   }
   function cell(c,n,list){
     if(c.status==='unknown')return `<td class="bis-unknown" title="${esc(list.note)}">—</td>`;
-    return `<td class="bis-${c.status}">${c.status==='match'?`<span class="good">${svg('check',14)} Equipped</span>`:c.picks.map(p=>pick(p,n)).join('')}</td>`;
+    return `<td class="bis-${c.status}">${c.status==='match'?`<span class="good">${svg('check',14)} Equipped</span>`:c.want.map(p=>pick(p,n)).join('')}</td>`;
   }
   function badges(n,id){
     return bisBadges(n,id).map(l=>`<span class="bis-badge" title="${esc(l.name)} best in slot">${esc(l.short)}</span>`).join('');
@@ -35,7 +35,7 @@ const BisView=(()=>{
       <p role="status" class="${error?'warn':'muted'}">${error?esc(error):busy?'Simulating every legal swap.':result&&!fresh?'Equipment changed. Rank again.':''}</p>
       ${r?`<p>${num(result.iterations)} trials per swap on seed ${result.seed}, ${scenario.seconds}-second fights. Gains are <code>shield-1</code> model outputs and carry trial noise. Gold ranks gain per gold at your prices. Owned items rank first.</p>
       ${r.gold.length?`<div class="rankwrap"><table class="bis-rank"><thead><tr><th>Buy or craft</th><th>Slot</th><th>Change</th><th>Cost</th><th>${UPGRADE_METRICS[metric]} per gold</th></tr></thead><tbody>
-       ${r.gold.map(s=>row(s,`<td>${s.cost?gold(s.cost):'Owned'}</td><td>${s.perGold===Infinity?'—':num(s.perGold,3)}</td>`)).join('')}</tbody></table></div>`:'<p>No priced swap improves this metric.</p>'}
+       ${r.gold.map(s=>row(s,`<td>${s.cost||!state.owned[s.id]?gold(s.cost):'Owned'}</td><td>${s.perGold===Infinity?'—':num(s.perGold,3)}</td>`)).join('')}</tbody></table></div>`:'<p>No priced swap improves this metric.</p>'}
       ${r.effort.length?`<div class="rankwrap"><table class="bis-rank"><thead><tr><th>Earn</th><th>Slot</th><th>Change</th><th>Effort</th><th>Source</th></tr></thead><tbody>
        ${r.effort.map(s=>row(s,`<td>${s.tier} · ${esc(s.effort)}</td><td>${DB[s.id].source}</td>`)).join('')}</tbody></table></div>`:''}
       ${r.unpriced?`<p class="warn">${r.unpriced} improving auction ${r.unpriced>1?'items need':'item needs'} a quote. Enter it under Shopping list.</p>`:''}
@@ -51,7 +51,7 @@ const BisView=(()=>{
       ${g.rows.map(r=>{const a=DB[r.id];return `<tr><th><button data-slot="${r.n}">${SLOTS[r.n]}</button></th>
         <td><button class="q${a.q}" data-slot="${r.n}">${icon(a,24)}<span>${a.name}</span></button></td>
         ${r.cells.map((c,i)=>cell(c,r.n,BIS[i])).join('')}
-        <td class="bis-${r.status}">${r.status==='unknown'?'—':r.consensus.map(p=>pick(p,r.n)+`<small>${p.votes}/${r.sources}</small>`).join('')}</td></tr>`}).join('')}
+        <td class="bis-${r.status}">${r.status==='unknown'?'—':(r.status==='match'?r.consensus:r.want).map(p=>pick(p,r.n)+`<small>${p.votes}/${r.sources}</small>`).join('')}</td></tr>`}).join('')}
       </tbody></table></div>
       ${missing.length?`<p class="tiny">${missing.length} listed items are not in the catalogue yet: ${missing.map(m=>esc(m.name)).join(', ')}.</p>`:''}
       ${ranking()}</section>`;

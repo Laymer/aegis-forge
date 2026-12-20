@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas for tracking gear progress against the WoW Forever US PvP armory, public best-in-slot (BiS) lists and parsed raid logs. These are proposals. Idea 2 is built on its branch; see its status notes. Agents should ask before starting one, and should treat each data-source note as unverified until it is checked.
+Ideas for tracking gear progress against the WoW Forever US PvP armory, public best-in-slot (BiS) lists and parsed raid logs. An idea is a proposal unless its section has a status note saying what is built. Agents should ask before starting one, and should treat each data-source note as unverified until it is checked.
 
 All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
@@ -24,7 +24,7 @@ All three ideas follow the rules in [AGENTS.md](AGENTS.md):
 
 **Data sources:** public BiS lists (Icy Veins, Wowhead, WoW Forever Progress).
 
-**Status, 20 December 2026: built** on branch `roadmap/2-bis-upgrades`, except where noted.
+**Status, 20 December 2026: built**, except where noted.
 
 - **Data. Built.** `bis.js` holds one dated list per source, with links. It follows the `catalog.js` pattern, so it ships everywhere (AGENTS.md, "Coupled changes" 9). Lists are entered by hand through the `refresh-snapshots` runbook, section D. Nothing is scraped.
 - **Gap view. Built.** Each slot shows how the equipped item compares with each list and with their consensus (`gap.js`, tested in `test-bis.cjs`). The compare dialog badges the items each list picks.

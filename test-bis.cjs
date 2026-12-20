@@ -43,6 +43,13 @@ assert.equal(g.rows[10].status,'match');
 assert.equal(g.rows[11].status,'match');
 assert.deepEqual(g.rows[10].cells.map(c=>c.status),['match','match','unknown']);
 assert.deepEqual(g.rows[11].cells.map(c=>c.status),['match','gap','unknown']);
+// A gap never suggests the ring the other slot already wears.
+assert.deepEqual(g.rows[11].cells[1].want.map(p=>p.name),['Synthetic Ring']);
+assert.deepEqual(g.rows[11].want.map(p=>p.id),[19325]);
+// A list that names only the partner's ring leaves this slot matched.
+const solo=[{key:'d',picks:SLOTS.map((_,n)=>n===10?{name:DB[272408].name,id:272408}:null)}];
+assert.equal(gap(ids,solo).rows[11].status,'match');
+assert.equal(gap(ids.map((id,n)=>n===10?19325:n===11?272408:id),solo).rows[10].status,'match');
 assert.equal(g.known,3);
 assert.equal(g.matched,2);
 assert.deepEqual(bisBadges(11,272408,fake).map(l=>l.key),['a','b']);
