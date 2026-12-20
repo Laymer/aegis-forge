@@ -124,7 +124,7 @@ function equipment(){
     <span>${preset?PRESETS[preset].info:'Choose any equipped item to compare alternatives.'}</span>
     ${v.sets.map(s=>`<span class="good">${s.name} (${s.count}) · ${s.effects.join(' · ')}</span>`).join('')}
     </div><button class="btn" data-nav="shopping">${svg('bag',17)} Review costs ${svg('arrow',14)}</button></div>
-    <section class="card lower" id="ranking">${table()}</section>`;
+    <section class="card lower" id="ranking">${table()}</section>${typeof BisView==='object'?BisView.section():''}`;
 }
 function options(obj,val){
   return Object.entries(obj).map(([k,label])=>`<option value="${k}" ${String(val)===k?'selected':''}>${label}</option>`).join('');
@@ -163,7 +163,7 @@ function choose(n,focusId){
       let issue=conflict(state.ids,n,a.id),same=a.id===equipped.id;
       const next=cart(changed(state.ids,n,a.id));
       return `<article class="choice ${same?'selected':''}">
-        <div class="choicehead">${icon(a,39)}<div><strong class="q${a.q}">${order.indexOf(a)+1}. ${instant(a)?anchor('https://umbralmarket.com/forever/item/'+a.id,a.name):a.name}</strong><small>${a.source}</small></div>
+        <div class="choicehead">${icon(a,39)}<div><strong class="q${a.q}">${order.indexOf(a)+1}. ${instant(a)?anchor('https://umbralmarket.com/forever/item/'+a.id,a.name):a.name}</strong><small>${a.source}</small>${typeof BisView==='object'?BisView.badges(n,a.id):''}</div>
         <div class="rightprice">${shopHint(a)}</div></div>
         <div class="choicebody"><p>${asStats(a)}</p><p class="muted">${a.note}</p>
         ${!same&&!issue?`<div class="deltas">${delta(n,a.id)}</div>`:''}

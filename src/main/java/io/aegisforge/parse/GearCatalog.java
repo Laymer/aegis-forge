@@ -119,6 +119,14 @@ public final class GearCatalog {
                 round(main.stats().get("speed")), main.id());
     }
 
+    /** Catalogue IDs that fit one of the 17 positions, in ascending order. */
+    public List<Integer> ids(int position) {
+        if (position < 0 || position >= SLOTS.size()) {
+            throw new IllegalArgumentException("Invalid slot " + (position + 1) + ".");
+        }
+        return slots.get(SLOTS.get(position)).keySet().stream().sorted().toList();
+    }
+
     private static double round(double value) {
         return Math.round(value * 100) / 100d;
     }

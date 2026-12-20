@@ -18,7 +18,7 @@ The same files deploy in two ways:
 
 ## Repository map
 
-- `index.html` is the shell. It loads plain scripts with `defer` in this order: `catalog.js`, `model.js`, `samples.js`, `parse.js`, `app.js?v=2`. They share globals. There are no modules and no bundler.
+- `index.html` is the shell. It loads plain scripts with `defer` in this order: `catalog.js`, `model.js`, `samples.js`, `parse.js`, `app.js?v=2`, `bis.js`, `gap.js`, `upgrades.js`. They share globals. There are no modules and no bundler.
 - `catalog.js` is data only. `SNAPSHOT` is a one-line price snapshot and `CATALOG` holds the curated items under 15 slot keys (README states the count). Java parses this file too.
 - `model.js` holds logic that never touches the DOM:
   - `SLOTS`, `KEYS`, `DB`, `PRESETS`, `SHARES`, `MATS`, `INGREDIENTS`, `STAT` and `BEST`
@@ -27,6 +27,7 @@ The same files deploy in two ways:
   - It reads the globals `state` and `market`, which `app.js` defines (`test.cjs` defines them in tests).
 - `app.js` renders template strings into `innerHTML` and dispatches events through `data-*` attributes and the `actions` table. It also handles localStorage, share links and price refresh.
 - `parse.js` is the `ParseLab` IIFE. It holds the boss benchmarks and form `fields`, POSTs to `/api/v1/simulate`, renders results and exports JSON.
+- `bis.js` holds the hand-entered best-in-slot lists (`BIS`), data only. `gap.js` holds the DOM-free gap and upgrade-ranking logic, tested by `test-bis.cjs` through `test.cjs`. `upgrades.js` is the `BisView` IIFE that renders them on `#equipment` and calls `POST /api/v1/upgrades` (`UpgradePlanner.java`).
 - `samples.js` holds `PARSE_SAMPLES`, the raw API response for each preset. It is generated. Never edit it by hand.
 - Assets:
   - `style.css` styles the planner and `parse.css` styles Parse Lab.

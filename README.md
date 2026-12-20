@@ -101,6 +101,28 @@ The API validates both 17-slot lists against `catalog.js` and derives their stat
 3. Open **Shopping list** to choose a Lionheart plan, override unit costs or mark existing inventory. A quote is required for every planned purchase. The planner lets you simulate over-budget upgrades and blocks list export if your priced purchases exceed the cap or need verification.
 4. Open **Raid guide** to apply five specific hit upgrades to the starter set or examine the most-worn gear. Select **Save set** to keep one additional set in this browser. Share links carry only item IDs and the Anticipation rank.
 
+## BiS gap and upgrades
+
+Below the Top 5 table, **BiS gap** compares each equipped item with public best-in-slot lists and with their consensus. Consensus is the item most lists pick. Rings and trinkets compare as pairs. The compare dialog badges the items each list picks: IV for Icy Veins, WH for Wowhead and WFP for WoW Forever Progress.
+
+The lists in `bis.js` were entered by hand on 20 December 2026. Nothing is scraped or guessed.
+
+- [WoW Forever Progress](https://wowforeverprogress.com/en/bis/warrior-protection), "WFP Recommended" tab: all 17 slots are read. The page names items without IDs. Five match catalogue items by exact name. The other 12 are not in the catalogue yet, so the gap view shows their names only.
+- [Icy Veins](https://www.icy-veins.com/wow-forever/protection-warrior-tank-pve-gear-best-in-slot): the page refused automated reads (HTTP 403). No slot is entered.
+- [Wowhead](https://www.wowhead.com/forever/guide/classes/warrior/protection/bis-gear): the page loaded without its guide body. No slot is entered.
+
+**Next upgrades** needs the local API. It sends your 17 IDs and Anticipation rank to `POST /api/v1/upgrades`, with the Parse Lab defaults at 200 trials per swap. The API simulates every legal single-slot swap on the same seed and returns the change in median DPS, mean threat per second, health and passive boss crit. Your browser then applies its own prices, manual quotes and owned items. It ranks the five best auction or craft upgrades by gain per gold, and dungeon, quest, currency, PvP and reputation items by effort tier. Owned items count as free. Items without a quote are counted, never ranked. GitHub Pages shows the gap view only.
+
+```powershell
+$body = @{ ids = @(12640,287024,273950,287044,13067,16735,16737,16736,14554,287033,2246,284282,2802,833,279259,1169,2100)
+  anticipation = 5; seconds = 150; uptime = 95; bonusAp = 600; bonusCrit = 8; armor = 900
+  ragePerSecond = 12; queueAt = 45; reactionMs = 80; iterations = 200; seed = 6060 } | ConvertTo-Json
+$up = Invoke-RestMethod http://127.0.0.1:8080/api/v1/upgrades -Method Post -ContentType 'application/json' -Body $body
+$up.swaps | Sort-Object tps -Descending | Select-Object -First 5
+```
+
+The request takes the `/simulate` bounds for the shared fields, except trials, which run from 100 to 500 per swap. The API rejects unknown fields. It refuses requests above 12,000,000 trial-seconds, counted as distinct loadouts × trials × fight seconds, with HTTP 400. It shares the two simulation slots with `/simulate`, so a third concurrent request gets HTTP 429. Gains are `shield-1` model outputs at a reduced trial count. Small differences are noise.
+
 ## Price and equipment assumptions
 
 - [Data by Umbral Market](https://umbralmarket.com/forever) · [API](https://umbralmarket.com/forever/developers). The bundled 20 December 2026 10:00 UTC US PvP Alliance snapshot contains the lowest unit buyout and quantity for applicable items. The provider identifies the PvP house. Check the in-game market before paying. Quantities include listings at higher prices.
@@ -126,7 +148,8 @@ Open `index.html` directly for static previews. Use Spring Boot or Compose for c
 - `catalog.js` contains equipment and snapshot data. Prices are integer copper.
 - `model.js` contains presets, ranking order, eligibility, stat and budget logic.
 - `app.js` and `style.css` render the responsive interface.
-- Run `node test.cjs` with Node.js 26.15.1 for equipment, legal-swap, pricing, cap, set and conflict regression tests. Snapshot price assertions should be updated alongside any new bundled snapshot.
+- `bis.js` holds the dated best-in-slot lists. `gap.js` computes the gap and upgrade ranking without the DOM. `upgrades.js` and `bis.css` render them.
+- Run `node test.cjs` with Node.js 26.15.1 for equipment, legal-swap, pricing, cap, set and conflict regression tests. It also runs `test-bis.cjs` for the BiS lists, gap view and upgrade ranking, with synthetic fixtures. Snapshot price assertions should be updated alongside any new bundled snapshot.
 
 ## Credits
 
