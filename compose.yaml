@@ -4,6 +4,10 @@ services:
     build:
       context: .
       target: api
+    # Optional Warcraft Logs keys (WCL_CLIENT_ID, WCL_CLIENT_SECRET). The file stays untracked.
+    env_file:
+      - path: .env
+        required: false
     environment:
       SERVER_ADDRESS: 0.0.0.0
     mem_limit: 512m
