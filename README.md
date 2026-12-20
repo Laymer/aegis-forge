@@ -1,8 +1,70 @@
 # Aegis Forge
 
-[Open the simulator](https://laymer.github.io/aegis-forge/) · [Shopping list](https://laymer.github.io/aegis-forge/#shopping) · [Raid guide](https://laymer.github.io/aegis-forge/#guide)
+[Open the simulator](https://laymer.github.io/aegis-forge/) · [Run Parse Lab locally](#parse-lab) · [Shopping list](https://laymer.github.io/aegis-forge/#shopping) · [Raid guide](https://laymer.github.io/aegis-forge/#guide)
 
 A level 60 Human Protection Warrior planner for WoW Forever. The opening set prioritizes fast purchases on US PvP Alliance. The character illustration is static. Item icons, stats, comparisons, active sets and shopping costs change when you equip a piece.
+
+## Parse Lab
+
+[Try the saved examples](https://laymer.github.io/aegis-forge/#parse) · [Open the running local app](http://127.0.0.1:8080/#parse)
+
+Warcraft Logs evaluates an eligible performance on a recorded kill. A damage parse at the 95th percentile puts the player around the top 5% of the relevant comparison group. Historical scores can differ from current rankings. Match the encounter, raid size, difficulty, spec, rules partition, metric, time window and any item-level bracket before comparing. The default Forever damage metric can include adds. A high DPS percentile alone tells you little about a main tank's positioning, mitigation, threat lead or survival.
+
+### Start on Windows
+
+Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) with Linux containers and start it. Use PowerShell from the extracted project directory, or clone the repository first.
+
+```powershell
+git clone https://github.com/Laymer/aegis-forge.git
+Set-Location aegis-forge
+docker compose up --build --wait
+```
+
+If you already have the source, only the last line is needed. The first build downloads images and Maven dependencies. Open **http://127.0.0.1:8080/#parse**. Nginx serves the frontend and proxies `/api/` to the internal Spring Boot service. Only a loopback port is published. No API credentials, database or Warcraft Logs account are required.
+
+- Check startup with `docker compose ps` and `docker compose logs --tail=80 api web`. Stop with `docker compose down`.
+- If port 8080 is occupied, set `$env:AEGIS_PORT = "8090"` before starting Compose and use port 8090 in the URL.
+- To run without containers, use JDK 21 and Maven 3.9+, then `mvn clean package` and `java -jar target/aegis-forge.jar`. The standalone ZIP also provides a built `aegis-forge.jar` at the project root for `java -jar aegis-forge.jar` with Java 21. Use one launch method at a time.
+- GitHub Pages serves four precomputed Java examples. **Open local build** on Pages transfers the 17 equipped IDs and Anticipation to port 8080. Shopping data, saved sets and local samples stay separate between origins.
+
+### Compare one change at a time
+
+1. Under **Equipment**, assemble the reference loadout and click **Save set**. Change one item or choose a preset.
+2. In **Parse Lab**, select **Saved set** for comparison. Pick a boss or enter your own DPS goal. Boss selection changes the benchmark only. Adjust fight length and uptime to your kill, then set raid buffs, armor after debuffs, rage income and Heroic Strike threshold. Use the same seed across experiments.
+3. **Run simulation** calculates both loadouts with 100–5,000 trials each. Compare the median, 10th–90th percentile interval, damage by ability, approximate mean TPS, health and passive critical exposure. The histogram always shows the two simulated sets.
+4. To evaluate an actual parse locally, enter **Your logged DPS** and open **Use your own DPS sample**. Paste 10–5,000 comparable kill DPS numbers or choose a one-column CSV/TXT with decimal points, no names, no thousands separators and no header. The app expects damage rates, not a raw combat log. Changing encounter clears the sample. **Export JSON** includes the request, any supplied DPS values, the reference and the full result.
+
+**Interpreting the numbers**
+
+- **Target reached** is the percentage of simulated fights meeting the selected DPS threshold. The eight bundled benchmarks are snapshots of [Archon's Normal Protection Warrior tables](https://www.archon.gg/wow-forever/tier-list/tank-rankings/10-player/normal/chillhowl) retrieved 20 December 2026 over 14 days across both factions. Follow each in-app link to check for changes. For Onyxia or a custom encounter, supply a target manually. Zero disables it.
+- **Local percentile** ranks logged DPS, or the selected set's simulated median, against your imported sample. Without a sample the reference is the comparison set's simulated trials. Each lower value counts as one and a tie counts as half. For example, 310 DPS against `200 220 235 250 255 290 310 325 365 390` earns `100 × (6 + 0.5) / 10 = 65`. Ten kills make a coarse, potentially biased sample. A single published P95 threshold cannot determine a percentile curve. The app never submits results to Warcraft Logs or assigns an official score.
+
+### Reproduce a scenario
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8080/api/v1/health
+$result = Invoke-RestMethod http://127.0.0.1:8080/api/v1/simulate -Method Post -ContentType 'application/json' -InFile ./example.json
+$result.current
+$result.comparison
+```
+
+[example.json](example.json) compares Buy & craft to Pre-raid BiS. The 1,000-trial default uses 150 seconds, 95% uptime, +600 attack power, +8 percentage points of crit, 900 armor after debuffs, 12 incoming rage/s, a 45-rage Heroic Strike threshold, 80 ms GCD delay and seed 6060. Expect approximately **335.6 vs 384.7 median DPS** and **5,489 vs 4,769 unbuffed HP**. These are outputs of the model. The extra 49 DPS costs 720 HP in this comparison. Review incoming spikes and healer feedback before making that trade.
+
+The API validates both 17-slot lists against `catalog.js` and derives their stats including supported sets. It returns HTTP 400 for invalid scenarios and HTTP 429 when both simulation slots are busy. Rerun an export by POSTing its `request` object. Each result includes per-set summaries, two histogram series and the local reference statistics. `mvn test` covers the gear presets, conflicts, deterministic trials and scoring.
+
+### Scope of the combat model
+
+- `shield-1` is a seeded event simulation for a Human Protection Warrior attacking a level 63 target from the front. It starts at 40 rage, models a centered downtime interval and divides damage by full encounter time. Both sets start from the same random seeds. Trial spread describes RNG within these assumptions and excludes uncertainty in the model itself.
+- Shield Block runs off the global cooldown. The priority is Shield Slam IV, triggered Revenge V, then Sunder Armor V. Heroic Strike VIII replaces a white swing at the configured rage threshold. Set 101 to disable it. Armor is fixed after debuffs. Sunder generates threat without applying a second armor reduction.
+- The model assumes full Bastion, Focused Rage and Defiance, 8% base miss, 6.5% dodge, 14% frontal parry, 4.8 points of crit suppression and 40% white glancing blows. It approximates incoming swings every two seconds to trigger Revenge. Incoming rage is a user estimate. Shield Block charges, avoidance, threat, rage generation and latency are simplified. See [Simulator.java](src/main/java/io/aegisforge/parse/Simulator.java) for every coefficient.
+- No boss phases, cleave, deaths, incoming damage, healing, Execute phase, consumable timing or random item procs are simulated. Iceblade's flat frost component is included. Passive boss crit is a defense-based estimate before active Shield Block. Verify the rotation and measured damage against your own logs before trusting an absolute DPS estimate.
+
+**Research references**
+
+- [Warcraft Logs on rankings and parses](https://www.archon.gg/wow-forever/articles/help/rankings-and-parses) and [Forever ranking rules discussion](https://www.archon.gg/wow-forever/articles/news/warcraft-logs-on-the-pull-10-podcast)
+- [Icy Veins rotation](https://www.icy-veins.com/wow-forever/protection-warrior-tank-pve-rotation-cooldowns-abilities) and [Wowhead stat priorities](https://www.wowhead.com/forever/guide/classes/warrior/protection/stat-priority-pve-tank)
+- [WoWSims Forever warrior mechanics](https://github.com/wowsims/forever/tree/a7ab36f97602f194a3e91378d6ad7e82f8ed7527/sim/warrior) and [mechanics evidence](https://github.com/wowsims/forever/tree/a7ab36f97602f194a3e91378d6ad7e82f8ed7527/docs/evidence). Aegis uses an independent, narrower model.
+
 
 ## Use the planner
 
@@ -16,7 +78,7 @@ A level 60 Human Protection Warrior planner for WoW Forever. The opening set pri
 - [Data by Umbral Market](https://umbralmarket.com/forever) · [API](https://umbralmarket.com/forever/developers). The bundled 20 December 2026 10:00 UTC US PvP Alliance snapshot contains the lowest unit buyout and quantity for applicable items. The provider identifies the PvP house. Check the in-game market before paying. Quantities include listings at higher prices.
 - **Refresh prices** requests the US house directory and one current Alliance PvP scan. It caches the relevant subset for an hour. A failed, older or mismatched response preserves prior prices. Manual quotes take precedence. No personal data, build or credentials are sent to the provider.
 - The budget tracks purchases for the selected set. It excludes consumables, enchantments, quest fees, past purchases and travel. Heroism turn-ins and time gates require separate planning. Other than Lionheart, a crafted item's price means the finished item or your manually entered commission total. Some BoEs depend on raid recipes or materials but require no raid kill from the buyer.
-- Estimates use unbuffed base attributes, the Human crit passive, Anticipation, flat item stats and modeled bonuses for Valor, Imperial Plate and Heroism. Temporary effects and conditionals are described separately. Treat Defense and hit as planning aids. This is a gear comparison tool, with no combat rotation, TPS prediction or live Armory import.
+- Estimates use unbuffed base attributes, the Human crit passive, Anticipation, flat item stats and modeled bonuses for Valor, Imperial Plate and Heroism. Temporary effects and conditionals are described separately. Treat Defense and hit as planning aids. The separate Parse Lab tab models a simplified rotation. Equipment is selected manually.
 - Editor-curated rankings favor obtainable items and meaningful tank stats. The pre-raid set balances hit against frontal expertise, block value, critical chance, Strength and weapon speed. Rankings stay fixed for comparability, with conflicting items moved to the end. Each pair uses distinct items, including when a duplicate might be legal in game.
 
 ## Sources and scope
@@ -31,7 +93,7 @@ The catalogue has 146 entries with individual tooltip links, notes and acquisiti
 
 ## Local development
 
-Open `index.html` directly or run `python3 -m http.server 8080` from the repository root. No package installation, build, key or backend required. For GitHub Pages, publish the root of `main`.
+Open `index.html` directly for static previews. Use Spring Boot or Compose for custom simulations on localhost. For GitHub Pages, publish the root of `main`.
 
 - `catalog.js` contains equipment and snapshot data. Prices are integer copper.
 - `model.js` contains presets, ranking order, eligibility, stat and budget logic.

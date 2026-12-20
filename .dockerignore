@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!pom.xml
+!src/
+!src/**
+!nginx.conf
+!index.html
+!*.js
+!*.css
+!*.webp
+!*.woff
+!*.svg
+!Cinzel-OFL.txt
